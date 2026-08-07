@@ -74,7 +74,10 @@ class MainViewModel @Inject constructor(
 
     fun onSaveClicked() {
         val text = uiState.value.currentText
-        if (text.isBlank()) return
+        if (text.isBlank()) {
+            events.trySend(MainEvent.EmptyTextRejected)
+            return
+        }
         viewModelScope.launch {
             phraseRepository.save(text, ttsEngine.currentLanguageTag())
             events.trySend(MainEvent.PhraseSaved)
@@ -83,7 +86,10 @@ class MainViewModel @Inject constructor(
 
     fun onDisplayClicked() {
         val text = uiState.value.currentText
-        if (text.isBlank()) return
+        if (text.isBlank()) {
+            events.trySend(MainEvent.EmptyTextRejected)
+            return
+        }
         ttsEngine.stop()
         events.trySend(MainEvent.DisplayRequested(text))
     }

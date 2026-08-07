@@ -174,8 +174,13 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     private companion object {
+        // USAGE_MEDIA, not USAGE_ASSISTANCE_ACCESSIBILITY: this app IS the user's voice, so its
+        // output is media the user is producing, not an assistive announcement layered over other
+        // audio. The accessibility usage also routes through STREAM_ACCESSIBILITY on API 26+,
+        // which has a separate volume slider — the media-volume indicator in the UI would then
+        // show "loud" while TTS played through a silent stream.
         val ttsAudioAttributes: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+            .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
     }

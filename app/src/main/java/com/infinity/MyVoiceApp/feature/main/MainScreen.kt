@@ -3,7 +3,9 @@ package com.infinity.MyVoiceApp.feature.main
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.EaseInOutCubic
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -119,8 +121,16 @@ fun MainScreen(
 
                 MainEvent.EmptyTextRejected -> {
                     haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                    placeholderColor.animateTo(colors.orangeMain, tween(150))
-                    placeholderColor.animateTo(colors.blueDark, tween(150))
+                    placeholderColor.animateTo(
+                        targetValue = colors.blueDark,
+                        animationSpec = keyframes {
+                            durationMillis = 900
+                            colors.blueDark at 0 using EaseOutCubic
+                            colors.orangeMain at 260 using EaseInOutCubic
+                            colors.orangeMain at 440 using EaseInOutCubic
+                            colors.blueDark at 900
+                        },
+                    )
                 }
 
                 is MainEvent.DisplayRequested -> {
