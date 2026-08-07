@@ -1,0 +1,73 @@
+package com.infinity.MyVoiceApp.core.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.unit.dp
+import com.infinity.MyVoiceApp.R
+import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
+import com.infinity.MyVoiceApp.core.theme.MyVoiceType
+import com.infinity.MyVoiceApp.domain.model.QuickPhrase
+
+@Composable
+fun QuickPhraseRow(
+    phrase: QuickPhrase,
+    isSpeaking: Boolean,
+    showTip: Boolean,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalMyVoiceColors.current
+    val iconBg = if (isSpeaking) colors.orangeLight else colors.blueLight
+    val iconFg = if (isSpeaking) colors.orangeMain else colors.blueDark
+    val tapToSayLoud = stringResource(R.string.a11y_tap_say_loud)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onTap)
+            .clearAndSetSemantics {
+                contentDescription = "${phrase.text}. $tapToSayLoud"
+                role = Role.Button
+            }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(iconBg, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(imageVector = Icons.Filled.GraphicEq, contentDescription = null, tint = iconFg, modifier = Modifier.size(20.dp))
+        }
+        Column(modifier = Modifier.padding(start = 12.dp)) {
+            Text(text = phrase.text, style = MyVoiceType.subheadline, color = colors.black)
+            if (showTip) {
+                Text(
+                    text = stringResource(R.string.main_tip_select_text),
+                    style = MyVoiceType.subheadline,
+                    color = colors.blueDark,
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,242 @@
+package com.infinity.MyVoiceApp.feature.settings
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.infinity.MyVoiceApp.R
+import com.infinity.MyVoiceApp.core.theme.CardCornerShape
+import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
+import com.infinity.MyVoiceApp.core.theme.MyVoiceType
+import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.core.ui.SliderRow
+
+private const val RATE_MIN = 0.5f
+private const val RATE_MAX = 2.0f
+private const val RATE_DEFAULT = 1.0f
+private const val PITCH_MIN = 0.0f
+private const val PITCH_MAX = 2.0f
+private const val PITCH_DEFAULT = 1.0f
+
+@Composable
+fun SettingsScreen(
+    onDone: () -> Unit,
+    onOpenVoicePicker: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var showCantOpenStoreDialog by remember { mutableStateOf(false) }
+    var showNoMailDialog by remember { mutableStateOf(false) }
+
+    Scaffold(
+        topBar = { ModalTopBar(title = stringResource(R.string.nav_title_settings), onDismiss = onDone) },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(vertical = 16.dp),
+        ) {
+            SettingsSection(
+                title = stringResource(R.string.settings_section_speech),
+                footer = stringResource(R.string.settings_footer_speech),
+            ) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_row_speech_voice),
+                    subtitle = state.selectedVoiceLabel ?: stringResource(R.string.settings_default_voice),
+                    onClick = onOpenVoicePicker,
+                )
+            }
+
+            SettingsSection(
+                title = stringResource(R.string.settings_section_rate),
+                footer = stringResource(R.string.settings_footer_rate),
+            ) {
+                SliderRow(
+                    value = state.rate,
+                    onValueSettled = viewModel::onRateChanged,
+                    valueRange = RATE_MIN..RATE_MAX,
+                    defaultValue = RATE_DEFAULT,
+                    startIcon = Icons.AutoMirrored.Filled.DirectionsWalk,
+                    endIcon = Icons.AutoMirrored.Filled.DirectionsRun,
+                )
+            }
+
+            SettingsSection(
+                title = stringResource(R.string.settings_section_pitch),
+                footer = stringResource(R.string.settings_footer_pitch),
+            ) {
+                SliderRow(
+                    value = state.pitch,
+                    onValueSettled = viewModel::onPitchChanged,
+                    valueRange = PITCH_MIN..PITCH_MAX,
+                    defaultValue = PITCH_DEFAULT,
+                    startIcon = Icons.Filled.RemoveCircle,
+                    endIcon = Icons.Filled.AddCircle,
+                )
+            }
+
+            SettingsSection(
+                title = stringResource(R.string.settings_section_other),
+                footer = stringResource(R.string.settings_footer_version, state.versionName),
+            ) {
+                SettingsRow(
+                    title = stringResource(R.string.settings_row_rate_this_app),
+                    onClick = {
+                        openPlayStore(context = context, onFailure = { showCantOpenStoreDialog = true })
+                    },
+                )
+                SettingsRow(
+                    title = stringResource(R.string.settings_row_send_feedback),
+                    onClick = {
+                        sendFeedback(
+                            context = context,
+                            versionName = state.versionName,
+                            onFailure = { showNoMailDialog = true },
+                        )
+                    },
+                )
+            }
+        }
+    }
+
+    if (showCantOpenStoreDialog) {
+        InfoDialog(
+            title = stringResource(R.string.rate_cant_open_store_title),
+            body = stringResource(R.string.rate_cant_open_store_body),
+            onDismiss = { showCantOpenStoreDialog = false },
+        )
+    }
+    if (showNoMailDialog) {
+        InfoDialog(
+            title = stringResource(R.string.feedback_no_mail_title),
+            body = stringResource(R.string.feedback_no_mail_body),
+            onDismiss = { showNoMailDialog = false },
+        )
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    footer: String,
+    content: @Composable () -> Unit,
+) {
+    val colors = LocalMyVoiceColors.current
+    Column(modifier = Modifier.padding(bottom = 16.dp)) {
+        Text(
+            text = title,
+            style = MyVoiceType.footnote,
+            color = colors.blueDark,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            shape = CardCornerShape,
+            colors = CardDefaults.cardColors(containerColor = colors.white),
+        ) {
+            Column { content() }
+        }
+        Text(
+            text = footer,
+            style = MyVoiceType.caption,
+            color = colors.blueDark,
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun SettingsRow(
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit,
+) {
+    val colors = LocalMyVoiceColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
+            .clickable(onClick = onClick, role = Role.Button)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Text(text = title, style = MyVoiceType.body, color = colors.black)
+        if (subtitle != null) {
+            Text(text = subtitle, style = MyVoiceType.bodySecondary, color = colors.blueDark)
+        }
+    }
+}
+
+@Composable
+private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_ok))
+            }
+        },
+        title = { Text(title) },
+        text = { Text(body) },
+    )
+}
+
+private fun openPlayStore(context: Context, onFailure: () -> Unit) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        onFailure()
+    }
+}
+
+private fun sendFeedback(context: Context, versionName: String, onFailure: () -> Unit) {
+    val subject = context.getString(R.string.feedback_subject, versionName, Build.VERSION.RELEASE)
+    val intent = Intent(Intent.ACTION_SENDTO).apply {
+        data = Uri.parse("mailto:")
+        putExtra(Intent.EXTRA_EMAIL, arrayOf("infinity.tobiasz.dobrowolski@gmail.com"))
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        onFailure()
+    }
+}

@@ -1,0 +1,182 @@
+package com.infinity.MyVoiceApp.data.tts
+
+import android.content.Context
+import android.database.ContentObserver
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import com.infinity.MyVoiceApp.data.prefs.SettingsRepository
+import com.infinity.MyVoiceApp.domain.model.VoiceOption
+import com.infinity.MyVoiceApp.domain.model.VolumeLevel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Locale
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Thin wrapper around [TextToSpeech], exposing its callback-based API as Flow state. */
+@Singleton
+class TextToSpeechEngine @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val settingsRepository: SettingsRepository,
+    private val audioManager: AudioManager,
+) {
+    private var tts: TextToSpeech? = null
+    private var focusRequest: AudioFocusRequest? = null
+
+    private val _isReady = MutableStateFlow(false)
+    val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
+
+    private val _isSpeaking = MutableStateFlow(false)
+    val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
+
+    private val _availableVoices = MutableStateFlow<ImmutableList<VoiceOption>>(persistentListOf())
+    val availableVoices: StateFlow<ImmutableList<VoiceOption>> = _availableVoices.asStateFlow()
+
+    private val _systemVolumeLevel = MutableStateFlow(currentVolumeLevel())
+    val systemVolumeLevel: StateFlow<VolumeLevel> = _systemVolumeLevel.asStateFlow()
+
+    private val _errors = MutableSharedFlow<TtsError>(extraBufferCapacity = 1)
+    val errors: SharedFlow<TtsError> = _errors.asSharedFlow()
+
+    private val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            _systemVolumeLevel.value = currentVolumeLevel()
+        }
+    }
+
+    private val progressListener = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String) {
+            _isSpeaking.value = true
+        }
+
+        override fun onDone(utteranceId: String) {
+            _isSpeaking.value = false
+            abandonAudioFocus()
+        }
+
+        override fun onError(utteranceId: String, errorCode: Int) {
+            _isSpeaking.value = false
+            abandonAudioFocus()
+            _errors.tryEmit(ttsErrorFromCode(errorCode))
+        }
+
+        @Deprecated("Deprecated in Java", ReplaceWith("onError(utteranceId, -1)"))
+        override fun onError(utteranceId: String) {
+            onError(utteranceId, -1)
+        }
+    }
+
+    init {
+        tts = TextToSpeech(context, ::onTtsInit)
+        context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
+    }
+
+    private fun onTtsInit(status: Int) {
+        val engine = tts
+        if (status != TextToSpeech.SUCCESS || engine == null) {
+            _isReady.value = false
+            return
+        }
+        engine.setAudioAttributes(ttsAudioAttributes)
+        engine.setOnUtteranceProgressListener(progressListener)
+        refreshAvailableVoices(engine)
+        applyPersistedVoice(engine)
+        _isReady.value = true
+    }
+
+    private fun refreshAvailableVoices(engine: TextToSpeech) {
+        _availableVoices.value = engine.voices.orEmpty()
+            .filterNot { it.name.isNullOrBlank() }
+            .map { it.toVoiceOption() }
+            .sortedBy { it.displayName }
+            .toPersistentList()
+    }
+
+    private fun applyPersistedVoice(engine: TextToSpeech) {
+        val savedVoiceId = settingsRepository.voiceId.value ?: return
+        engine.voices?.find { it.name == savedVoiceId }?.let(engine::setVoice)
+    }
+
+    fun start(text: String) {
+        val engine = tts ?: return
+        if (!_isReady.value || text.isBlank()) return
+
+        engine.setSpeechRate(settingsRepository.rate.value)
+        engine.setPitch(settingsRepository.pitch.value)
+        settingsRepository.voiceId.value?.let { id ->
+            engine.voices?.find { it.name == id }?.let(engine::setVoice)
+        }
+
+        requestAudioFocus()
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+    }
+
+    fun stop() {
+        tts?.stop()
+        _isSpeaking.value = false
+        abandonAudioFocus()
+    }
+
+    fun setVoice(voice: VoiceOption) {
+        tts?.voices?.find { it.name == voice.id }?.let { tts?.setVoice(it) }
+    }
+
+    fun currentLanguageTag(): String = tts?.voice?.locale?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
+
+    fun shutdown() {
+        context.contentResolver.unregisterContentObserver(volumeObserver)
+        abandonAudioFocus()
+        tts?.shutdown()
+        tts = null
+    }
+
+    private fun requestAudioFocus() {
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+            .setAudioAttributes(ttsAudioAttributes)
+            .setOnAudioFocusChangeListener { focusChange ->
+                if (focusChange == AudioManager.AUDIOFOCUS_LOSS) stop()
+            }
+            .build()
+        focusRequest = request
+        audioManager.requestAudioFocus(request)
+    }
+
+    private fun abandonAudioFocus() {
+        focusRequest?.let(audioManager::abandonAudioFocusRequest)
+        focusRequest = null
+    }
+
+    private fun currentVolumeLevel(): VolumeLevel {
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        if (max <= 0) return VolumeLevel.NONE
+        val ratio = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / max
+        return when {
+            ratio <= 0f -> VolumeLevel.NONE
+            ratio <= 0.25f -> VolumeLevel.LOW
+            ratio <= 0.75f -> VolumeLevel.MEDIUM
+            else -> VolumeLevel.HIGH
+        }
+    }
+
+    private companion object {
+        val ttsAudioAttributes: AudioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+            .build()
+    }
+}

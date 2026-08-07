@@ -1,0 +1,96 @@
+package com.infinity.MyVoiceApp.core.ui
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.infinity.MyVoiceApp.core.theme.CardCornerShape
+import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
+import com.infinity.MyVoiceApp.core.theme.MyVoiceType
+
+enum class ActionButtonTone { ORANGE, RED }
+
+/** Speak / Display / Save buttons on the Main screen — identical shape, differ only in tone, icon, and label. */
+@Composable
+fun ActionButton(
+    icon: ImageVector,
+    label: String,
+    tone: ActionButtonTone,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentDescription: String = label,
+) {
+    val colors = LocalMyVoiceColors.current
+    val (tintBg, tintFg) = when (tone) {
+        ActionButtonTone.ORANGE -> colors.orangeLight to colors.orangeMain
+        ActionButtonTone.RED -> colors.redLight to colors.redMain
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.85f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "actionButtonScale",
+    )
+
+    Card(
+        onClick = onClick,
+        modifier = modifier
+            .scale(scale)
+            .semantics {
+                this.contentDescription = contentDescription
+                role = Role.Button
+            },
+        shape = CardCornerShape,
+        colors = CardDefaults.cardColors(containerColor = colors.white),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        interactionSource = interactionSource,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .background(tintBg, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(imageVector = icon, contentDescription = null, tint = tintFg)
+            }
+            Text(
+                text = label,
+                style = MyVoiceType.buttonLabel,
+                color = colors.black,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}

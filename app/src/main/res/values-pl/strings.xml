@@ -1,0 +1,91 @@
+<resources>
+    <string name="app_name">MyVoice</string>
+
+    <string name="action_done">Gotowe</string>
+    <string name="action_close">Zamknij</string>
+
+    <string name="nav_title_settings">Ustawienia</string>
+    <string name="nav_title_help">Samouczek</string>
+    <string name="nav_title_select_voice">Wybierz głos</string>
+
+    <string name="a11y_open_help">Otwórz samouczek</string>
+    <string name="a11y_open_settings">Otwórz ustawienia</string>
+    <string name="a11y_close_help">Zamknij samouczek</string>
+    <string name="a11y_close_settings">Zamknij ustawienia</string>
+    <string name="a11y_close_language_picker">Zamknij listę głosów</string>
+    <string name="a11y_close_display">Zamknij ekran funkcji Wyświetl</string>
+
+    <string name="main_placeholder">Co chcesz powiedzieć?</string>
+    <string name="main_quick_access">Szybki dostęp</string>
+    <string name="main_no_phrases_title">Nie masz zapisanych fraz!</string>
+    <string name="main_no_phrases_subtitle">Dodaj swoją pierwszą frazę \nprzyciskiem „Zapisz\"</string>
+    <string name="main_tip_select_text">Porada: Wybierz frazę aby ją wypowiedzieć.</string>
+
+    <string name="action_speak">Powiedz</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_display">Wyświetl</string>
+    <string name="action_save">Zapisz</string>
+    <string name="action_remove">Usuń</string>
+    <string name="main_edit">Edytuj</string>
+
+    <string name="a11y_phrase">Tekst</string>
+    <string name="a11y_tap_enter_phrase">Naciśnij aby wprowadzić tekst.</string>
+    <string name="a11y_tap_say_loud">Naciśnij aby wypowiedzieć tekst na głos.</string>
+
+    <string name="tts_error_network">Ten głos wymaga połączenia z internetem — sprawdź połączenie.</string>
+    <string name="tts_error_generic">Nie udało się wypowiedzieć tej frazy. Spróbuj ponownie.</string>
+
+    <string name="ime_paste">Wklej ze schowka</string>
+    <string name="ime_clear">Wyczyść</string>
+    <string name="ime_clear_a11y">Wyczyść pole tekstowe</string>
+    <string name="ime_hide_keyboard">Schowaj klawiaturę</string>
+
+    <string name="action_ok">OK</string>
+
+    <string name="settings_section_speech">Ustawienia mowy</string>
+    <string name="settings_section_rate">Tempo mowy</string>
+    <string name="settings_section_pitch">Ton mowy</string>
+    <string name="settings_section_other">Inne</string>
+
+    <string name="settings_row_speech_voice">Głos</string>
+    <string name="settings_row_rate_this_app">Oceń aplikację</string>
+    <string name="settings_row_send_feedback">Wyślij feedback</string>
+
+    <string name="settings_footer_speech">Język i głos, używany do wymawiania tekstu. Twój wybór nie wpłynie na ustawienia języka systemu.</string>
+    <string name="settings_footer_rate">Ustaw jak szybko tekst powinien być wypowiadany.</string>
+    <string name="settings_footer_pitch">Wysokość głosu, używana do wymawiania tekstu.</string>
+    <string name="settings_footer_version">Wersja: %1$s</string>
+
+    <string name="settings_default_voice">Domyślny</string>
+
+    <string name="rate_cant_open_store_title">Nie można otworzyć Sklepu Play</string>
+    <string name="rate_cant_open_store_body">Wygląda na to, że mamy problem z przejściem do Sklepu Play. Nasz zespół wytrenowanych małp ciężko pracuje nad rozwiązaniem. W międzyczasie możesz wysłać feedback.</string>
+
+    <string name="feedback_no_mail_title">Brak konta mailowego</string>
+    <string name="feedback_no_mail_body">Wygląda na to, że system nie może znaleźć odpowiedniego konta mailowego, który posłużyłby do wysłania feedbacku.</string>
+    <string name="feedback_subject">MyVoice App (%1$s) [OS Android %2$s] - Feedback</string>
+
+    <string name="voice_quality_default">Domyślna jakość</string>
+    <string name="voice_quality_enhanced">Rozszerzona jakość</string>
+    <string name="voice_quality_premium">Premium</string>
+    <string name="voice_search_hint">Szukaj</string>
+    <string name="a11y_voice_requires_network">Wymaga internetu</string>
+    <string name="a11y_voice_selected">Wybrano</string>
+
+    <string name="a11y_tap_expand">Naciśnij aby rozwinąć treść.</string>
+
+    <string name="help_topic_speak_phrases_title">Jak wypowiedzieć moje frazy na głos?</string>
+    <string name="help_topic_speak_phrases_body">Wpisz tekst, który ma zostać wypowiedziany w główne pole tekstowe na widoku MyVoice. Aby wypowiedzieć wpisaną frazę, naciśnij przycisk Powiedz. Jeśli nie usłyszysz wypowiadanego tekstu, spróbuj podgłośnić swoje urządzenie. Pamiętaj, że zawsze możesz sprawdzić poziom głośności na przycisku Powiedz. Ikona głośnika zmienia się w zależności od ustawień głośności.</string>
+
+    <string name="help_topic_customize_speak_title">Jak spersonalizować wypowiadane kwestie?</string>
+    <string name="help_topic_customize_speak_body">Na widoku Ustawienia, możesz wybrać dodatkowe opcje, wpływające na sposób w jaki frazy są wypowiadane. Suwak Tempo mowy pozwala dostosować szybkość wypowiadanego tekstu. Ton mowy zmienia ton głosu. Spróbuj poeksperymentować z ustawieniami i znaleźć najlepszą dla siebie opcję. Możesz też zmienić głos i język, którym frazy są wypowiadane.</string>
+
+    <string name="help_topic_change_voice_title">Jak zmienić głos i jego język?</string>
+    <string name="help_topic_change_voice_body">Aby zmienić głos odpowiedzialny za wypowiadanie fraz, przejdź do widoku Ustawienia. Wybierz Ustawienia mowy. Zobaczysz nowy widok z listą wszystkich dostępnych głosów na twoim urządzeniu. Każdy głos ma swoje właściwości wraz z obsługiwanym językiem. Niektóre głosy mają dostępną rozszerzoną jakość - oznacza to, że frazy będą wypowiadane w sposób bardziej naturalny i z lepszą dykcją.</string>
+
+    <string name="help_topic_download_voice_title">Jak pobrać więcej głosów?</string>
+    <string name="help_topic_download_voice_body">Otwórz systemową aplikację &lt;b&gt;Ustawienia&lt;/b&gt; i wyszukaj opcję &lt;b&gt;Zamiana tekstu na mowę&lt;/b&gt;. Otwórz ustawienia preferowanego silnika i wybierz &lt;b&gt;Pobierz dane głosowe&lt;/b&gt;, a następnie wybierz interesujący cię język. Wróć do aplikacji MyVoice — nowy głos pojawi się na ekranie wyboru głosu.</string>
+
+    <string name="help_topic_quick_access_title">Czym jest Szybki dostęp?</string>
+    <string name="help_topic_quick_access_body">Lista Szybkiego dostępu pozwala na błyskawiczne wybranie zapisanego tekstu, dzięki czemu nie musisz wpisywać często używanych zwrotów za każdym razem, gdy chcesz je wypowiedzieć. Wpisz frazę w pole tekstowe i naciśnij „Zapisz\". Tekst pojawi się w sekcji Szybkiego dostępu. Aby wypowiedzieć zapisany tekst na głos, po prostu go dotknij. Aby go usunąć, przesuń tekst w lewą stronę.</string>
+</resources>
