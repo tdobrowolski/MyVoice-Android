@@ -73,14 +73,13 @@ fun DisplayScreen(text: String, onClose: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(24.dp),
+                .padding(horizontal = 24.dp),
             contentAlignment = Alignment.Center,
         ) {
             BasicText(
                 text = text,
                 style = MyVoiceType.displayTitle.copy(color = colors.black, textAlign = TextAlign.Center),
                 autoSize = TextAutoSize.StepBased(minFontSize = 24.sp, maxFontSize = 144.sp),
-                maxLines = 6,
                 overflow = TextOverflow.Ellipsis,
             )
         }
