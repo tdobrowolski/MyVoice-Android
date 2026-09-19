@@ -89,6 +89,14 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:assembleDebug
    Trust the semantics API contract (`mergeDescendants`, `clearAndSetSemantics`, `role`) over this
    tool's raw attribute dump. A real TalkBack pass by a human is still the definitive check
    before shipping (spec §13).
+5. **`composeBom` pins `material3` to 1.4.0 stable, which does *not* include `MaterialShapes`**
+   (the M3 Expressive shape catalog — `Pill`, `Slanted`, `Boom`, etc.). Those only exist starting
+   in `material3:1.5.0-alpha`. `gradle/libs.versions.toml` explicitly overrides the BOM's
+   `material3` version (a directly declared version wins over a BOM constraint) to pull in an
+   alpha build for this — see the `material3` version entry there. Also:
+   `RoundedPolygon.toShape()` is itself `@Composable` (it `remember`s the generated path), so it
+   can't be assigned to a top-level `val`; resolve it inside a composable function instead (see
+   `ActionButtonType.badgeShape()` in `core/ui/ActionButton.kt`).
 
 ### Manual on-device verification
 

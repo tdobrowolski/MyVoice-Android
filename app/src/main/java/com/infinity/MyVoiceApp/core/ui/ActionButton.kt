@@ -14,19 +14,25 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.infinity.MyVoiceApp.core.theme.CardCornerShape
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
@@ -34,11 +40,31 @@ import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 
 enum class ActionButtonTone { ORANGE, RED }
 
-/** Speak / Display / Save buttons on the Main screen — identical shape, differ only in tone, icon, and label. */
+/** Per-action icon badge sizing — tweak these to nudge each button's optical alignment. */
+enum class ActionButtonType(
+    val badgeSize: DpSize,
+    val iconSize: Dp,
+) {
+    SPEAK(badgeSize = DpSize(50.dp, 50.dp), iconSize = 24.dp),
+    DISPLAY(badgeSize = DpSize(50.dp, 50.dp), iconSize = 22.dp),
+    SAVE(badgeSize = DpSize(50.dp, 50.dp), iconSize = 22.dp),
+}
+
+/** [RoundedPolygon.toShape] is `@Composable` (it `remember`s the path), so the badge shape is resolved here. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ActionButtonType.badgeShape(): Shape = when (this) {
+    ActionButtonType.SPEAK -> CircleShape
+    ActionButtonType.DISPLAY -> MaterialShapes.Pill.toShape()
+    ActionButtonType.SAVE -> MaterialShapes.Slanted.toShape()
+}
+
+/** Speak / Display / Save buttons on the Main screen — differ in badge shape/size (by [type]), tone, icon, and label. */
 @Composable
 fun ActionButton(
     icon: ImageVector,
     label: String,
+    type: ActionButtonType,
     tone: ActionButtonTone,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -68,7 +94,7 @@ fun ActionButton(
             },
         shape = CardCornerShape,
         colors = CardDefaults.cardColors(containerColor = colors.white),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         interactionSource = interactionSource,
     ) {
         Column(
@@ -79,11 +105,16 @@ fun ActionButton(
         ) {
             Box(
                 modifier = Modifier
-                    .size(50.dp)
-                    .background(tintBg, CircleShape),
+                    .size(type.badgeSize)
+                    .background(tintBg, type.badgeShape()),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(imageVector = icon, contentDescription = null, tint = tintFg)
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tintFg,
+                    modifier = Modifier.size(type.iconSize),
+                )
             }
             Text(
                 text = label,

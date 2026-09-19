@@ -18,9 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -84,7 +84,7 @@ fun VoicePickerScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 placeholder = { Text(stringResource(R.string.voice_search_hint)) },
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = colors.blueDark) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.blueDark) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
                 colors = TextFieldDefaults.colors(
@@ -169,7 +169,7 @@ private fun VoiceRow(voice: VoiceOption, isSelected: Boolean, onClick: () -> Uni
                 if (voice.requiresNetwork) {
                     Spacer(Modifier.width(4.dp))
                     Icon(
-                        imageVector = Icons.Filled.Cloud,
+                        imageVector = Icons.Rounded.Cloud,
                         contentDescription = networkContentDescription,
                         tint = colors.blueDark,
                         modifier = Modifier.size(14.dp),
@@ -179,7 +179,7 @@ private fun VoiceRow(voice: VoiceOption, isSelected: Boolean, onClick: () -> Uni
         }
         if (isSelected) {
             Icon(
-                imageVector = Icons.Filled.Check,
+                imageVector = Icons.Rounded.Check,
                 contentDescription = stringResource(R.string.a11y_voice_selected),
                 tint = colors.orangeMain,
             )

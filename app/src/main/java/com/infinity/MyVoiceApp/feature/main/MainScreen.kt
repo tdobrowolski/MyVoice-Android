@@ -25,16 +25,16 @@ import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
-import androidx.compose.material.icons.automirrored.filled.VolumeDown
-import androidx.compose.material.icons.automirrored.filled.VolumeMute
-import androidx.compose.material.icons.automirrored.filled.VolumeOff
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.AddComment
-import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.VolumeDown
+import androidx.compose.material.icons.automirrored.rounded.VolumeMute
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AddComment
+import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -49,6 +49,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +82,7 @@ import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.ActionButton
 import com.infinity.MyVoiceApp.core.ui.ActionButtonTone
+import com.infinity.MyVoiceApp.core.ui.ActionButtonType
 import com.infinity.MyVoiceApp.core.ui.ImeToolbar
 import com.infinity.MyVoiceApp.core.ui.SwipeableQuickPhraseRow
 import com.infinity.MyVoiceApp.data.tts.TtsError
@@ -153,10 +155,14 @@ fun MainScreen(
                 title = {
                     Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                ),
                 navigationIcon = {
                     IconButton(onClick = onOpenHelp) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
                             contentDescription = stringResource(R.string.a11y_open_help),
                             tint = colors.orangeMain,
                         )
@@ -165,7 +171,7 @@ fun MainScreen(
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(
-                            imageVector = Icons.Filled.Settings,
+                            imageVector = Icons.Rounded.Settings,
                             contentDescription = stringResource(R.string.a11y_open_settings),
                             tint = colors.orangeMain,
                         )
@@ -260,7 +266,7 @@ private fun MainTextInput(
             onValueChange = onTextChanged,
             modifier = modifier
                 .fillMaxWidth()
-                .heightIn(min = 110.dp)
+                .heightIn(min = 200.dp)
                 .onFocusChanged { onFocusChanged(it.isFocused) }
                 .semantics {
                     contentDescription = phraseLabel
@@ -300,20 +306,23 @@ private fun ActionButtonsRow(
         ActionButton(
             icon = speakIconFor(state.isSpeaking, state.systemVolumeLevel),
             label = stringResource(if (state.isSpeaking) R.string.action_stop else R.string.action_speak),
+            type = ActionButtonType.SPEAK,
             tone = if (state.isSpeaking) ActionButtonTone.RED else ActionButtonTone.ORANGE,
             onClick = onSpeakClick,
             modifier = Modifier.weight(1f),
         )
         ActionButton(
-            icon = Icons.Filled.Fullscreen,
+            icon = Icons.Rounded.Fullscreen,
             label = stringResource(R.string.action_display),
+            type = ActionButtonType.DISPLAY,
             tone = ActionButtonTone.ORANGE,
             onClick = onDisplayClick,
             modifier = Modifier.weight(1f),
         )
         ActionButton(
-            icon = Icons.Filled.AddComment,
+            icon = Icons.Rounded.AddComment,
             label = stringResource(R.string.action_save),
+            type = ActionButtonType.SAVE,
             tone = ActionButtonTone.ORANGE,
             onClick = onSaveClick,
             modifier = Modifier.weight(1f),
@@ -322,12 +331,12 @@ private fun ActionButtonsRow(
 }
 
 private fun speakIconFor(isSpeaking: Boolean, volume: VolumeLevel) = when {
-    isSpeaking -> Icons.Filled.Stop
+    isSpeaking -> Icons.Rounded.Stop
     else -> when (volume) {
-        VolumeLevel.NONE -> Icons.AutoMirrored.Filled.VolumeOff
-        VolumeLevel.LOW -> Icons.AutoMirrored.Filled.VolumeMute
-        VolumeLevel.MEDIUM -> Icons.AutoMirrored.Filled.VolumeDown
-        VolumeLevel.HIGH -> Icons.AutoMirrored.Filled.VolumeUp
+        VolumeLevel.NONE -> Icons.AutoMirrored.Rounded.VolumeOff
+        VolumeLevel.LOW -> Icons.AutoMirrored.Rounded.VolumeMute
+        VolumeLevel.MEDIUM -> Icons.AutoMirrored.Rounded.VolumeDown
+        VolumeLevel.HIGH -> Icons.AutoMirrored.Rounded.VolumeUp
     }
 }
 
@@ -373,7 +382,7 @@ private fun EmptyQuickAccessState() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = Icons.Filled.BookmarkBorder,
+            imageVector = Icons.Rounded.BookmarkBorder,
             contentDescription = null,
             tint = colors.blueDark,
             modifier = Modifier.size(48.dp),

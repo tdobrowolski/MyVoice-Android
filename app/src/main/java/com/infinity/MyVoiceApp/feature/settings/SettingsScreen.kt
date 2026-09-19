@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
-import androidx.compose.material.icons.filled.AddCircle
-import androidx.compose.material.icons.filled.RemoveCircle
+import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.rounded.AddCircle
+import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -90,8 +90,8 @@ fun SettingsScreen(
                     onValueSettled = viewModel::onRateChanged,
                     valueRange = RATE_MIN..RATE_MAX,
                     defaultValue = RATE_DEFAULT,
-                    startIcon = Icons.AutoMirrored.Filled.DirectionsWalk,
-                    endIcon = Icons.AutoMirrored.Filled.DirectionsRun,
+                    startIcon = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                    endIcon = Icons.AutoMirrored.Rounded.DirectionsRun,
                 )
             }
 
@@ -104,8 +104,8 @@ fun SettingsScreen(
                     onValueSettled = viewModel::onPitchChanged,
                     valueRange = PITCH_MIN..PITCH_MAX,
                     defaultValue = PITCH_DEFAULT,
-                    startIcon = Icons.Filled.RemoveCircle,
-                    endIcon = Icons.Filled.AddCircle,
+                    startIcon = Icons.Rounded.RemoveCircle,
+                    endIcon = Icons.Rounded.AddCircle,
                 )
             }
 

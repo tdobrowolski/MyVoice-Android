@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.KeyboardHide
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.KeyboardHide
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -45,7 +45,7 @@ fun ImeToolbar(
     ) {
         IconButton(onClick = onPaste) {
             Icon(
-                imageVector = Icons.Filled.ContentPaste,
+                imageVector = Icons.Rounded.ContentPaste,
                 contentDescription = stringResource(R.string.ime_paste),
                 tint = colors.orangeMain,
             )
@@ -59,7 +59,7 @@ fun ImeToolbar(
         Spacer(modifier = Modifier.weight(1f))
         IconButton(onClick = onHideKeyboard) {
             Icon(
-                imageVector = Icons.Filled.KeyboardHide,
+                imageVector = Icons.Rounded.KeyboardHide,
                 contentDescription = stringResource(R.string.ime_hide_keyboard),
                 tint = colors.orangeMain,
             )

@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -81,7 +81,7 @@ fun SwipeableQuickPhraseRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SwipeActionButton(
-                icon = Icons.Filled.Edit,
+                icon = Icons.Rounded.Edit,
                 contentDescription = editLabel,
                 containerColor = colors.orangeMain,
                 onClick = {
@@ -91,7 +91,7 @@ fun SwipeableQuickPhraseRow(
             )
             Box(modifier = Modifier.size(ActionButtonGap))
             SwipeActionButton(
-                icon = Icons.Filled.Delete,
+                icon = Icons.Rounded.Delete,
                 contentDescription = removeLabel,
                 containerColor = colors.redMain,
                 onClick = onRemove,

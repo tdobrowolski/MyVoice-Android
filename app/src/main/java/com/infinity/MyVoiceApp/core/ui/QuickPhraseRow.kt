@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,7 +57,7 @@ fun QuickPhraseRow(
                 .background(iconBg, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(imageVector = Icons.Filled.GraphicEq, contentDescription = null, tint = iconFg, modifier = Modifier.size(20.dp))
+            Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = iconFg, modifier = Modifier.size(20.dp))
         }
         Column(modifier = Modifier.padding(start = 12.dp)) {
             Text(text = phrase.text, style = MyVoiceType.subheadline, color = colors.black)
