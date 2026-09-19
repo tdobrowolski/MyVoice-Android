@@ -17,9 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import com.infinity.MyVoiceApp.R
@@ -34,11 +36,20 @@ fun QuickPhraseRow(
     showTip: Boolean,
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
+    onEdit: (() -> Unit)? = null,
+    onRemove: (() -> Unit)? = null,
 ) {
     val colors = LocalMyVoiceColors.current
     val iconBg = if (isSpeaking) colors.orangeLight else colors.blueLight
     val iconFg = if (isSpeaking) colors.orangeMain else colors.blueDark
     val tapToSayLoud = stringResource(R.string.a11y_tap_say_loud)
+    val editLabel = stringResource(R.string.main_edit)
+    val removeLabel = stringResource(R.string.action_remove)
+
+    val a11yActions = buildList {
+        onEdit?.let { add(CustomAccessibilityAction(editLabel) { it(); true }) }
+        onRemove?.let { add(CustomAccessibilityAction(removeLabel) { it(); true }) }
+    }
 
     Row(
         modifier = modifier
@@ -47,6 +58,7 @@ fun QuickPhraseRow(
             .clearAndSetSemantics {
                 contentDescription = "${phrase.text}. $tapToSayLoud"
                 role = Role.Button
+                if (a11yActions.isNotEmpty()) customActions = a11yActions
             }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

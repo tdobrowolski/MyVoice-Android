@@ -115,14 +115,28 @@ position 1).
   One-off UI events (haptics, navigation triggers, snackbar messages) go through a
   `Channel<Event>` exposed as `receiveAsFlow()` — not `SharedFlow`, to avoid replay-on-recompose
   surprises. See `MainViewModel` / `MainEvent` for the canonical example.
-- **Swipe actions are hand-built with `AnchoredDraggableState`, not `SwipeToDismissBox`.**
-  `SwipeToDismissBox`'s "settled" `EndToStart` state moves the foreground fully off-screen (it's
-  built for swipe-to-delete); it cannot do a fixed-width reveal-and-stay panel like iOS's swipe
-  actions. `SwipeableQuickPhraseRow` builds this directly: two `DraggableAnchors` (`Settled` at
-  `0f`, `Revealed` at `-panelWidthPx`) plus `Modifier.anchoredDraggable(...)`.
-- **`AnchoredDraggableState.animateTo` and `Modifier.anchoredDraggable`'s companion functions are
-  top-level extensions**, not members — import them explicitly
-  (`androidx.compose.foundation.gestures.animateTo`), same for `LazyListState.animateScrollBy`.
+- **Quick Access row swipe uses Material 3 `SwipeToDismissBox`, not a hand-built
+  `AnchoredDraggableState`.** Two-direction pattern per row (`SwipeablePhraseItem` in
+  `core/ui/SwipeableQuickPhraseRow.kt`): `EndToStart` = delete (returns `true` from
+  `confirmValueChange`, the box animates off-screen, the ViewModel removes the phrase, and
+  `LazyColumn`'s `Modifier.animateItem()` collapses the gap); `StartToEnd` = edit (returns `false`
+  so the row snaps back to rest, and the edit callback populates the main text field). This is
+  the pattern in Google's Compose swipe-to-dismiss article and is intentionally more
+  Android-native than the iOS "reveal-and-stay" panel we started from — we don't try to copy iOS
+  1:1 here. Per-row dismiss state is created inside the LazyColumn item, so it's naturally
+  keyed by `phrase.id`, which is what stops the "swiped state jumps to the next row after delete"
+  bug an earlier `Column.forEachIndexed` version had.
+- **Compile warning on `rememberSwipeToDismissBoxState.confirmValueChange` is expected.** In
+  `material3:1.5.0-alpha26` the callback is soft-deprecated in favor of dynamic anchors, but
+  it's still the pattern the framework's own samples and Google's article use. Leave it; revisit
+  if a later alpha removes it.
+- **The Main screen uses one outer `LazyColumn`, not `verticalScroll` + a nested list.** All
+  top-level sections (text input, action buttons row, "Quick access" title, empty state or
+  phrase rows) are LazyColumn items. Phrases are `itemsIndexed(phrases, key = { _, p -> p.id })`
+  with `Modifier.animateItem()`. The grouped-card look (one white surface with dividers) is
+  reproduced per-item via a computed `RoundedCornerShape` — top-only rounded on the first item,
+  bottom-only on the last, `RectangleShape` in the middle, full `CardCornerShape` when there's a
+  single phrase.
 - **Accessibility**: Material 3's `Card(onClick = ...)` / `Surface(onClick = ...)` set **no
   semantic role by default** ("No semantic role is set by default" is in the M3 KDoc) — every
   clickable surface in this codebase explicitly adds `role = Role.Button`. When a row's

@@ -46,7 +46,7 @@ enum class ActionButtonType(
     val iconSize: Dp,
 ) {
     SPEAK(badgeSize = DpSize(50.dp, 50.dp), iconSize = 24.dp),
-    DISPLAY(badgeSize = DpSize(50.dp, 50.dp), iconSize = 22.dp),
+    DISPLAY(badgeSize = DpSize(50.dp, 50.dp), iconSize = 26.dp),
     SAVE(badgeSize = DpSize(50.dp, 50.dp), iconSize = 22.dp),
 }
 

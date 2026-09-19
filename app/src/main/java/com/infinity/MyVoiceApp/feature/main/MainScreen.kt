@@ -2,41 +2,37 @@ package com.infinity.MyVoiceApp.feature.main
 
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeMute
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.BookmarkBorder
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -62,6 +59,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalFocusManager
@@ -84,11 +83,14 @@ import com.infinity.MyVoiceApp.core.ui.ActionButton
 import com.infinity.MyVoiceApp.core.ui.ActionButtonTone
 import com.infinity.MyVoiceApp.core.ui.ActionButtonType
 import com.infinity.MyVoiceApp.core.ui.ImeToolbar
-import com.infinity.MyVoiceApp.core.ui.SwipeableQuickPhraseRow
+import com.infinity.MyVoiceApp.core.ui.SwipeablePhraseItem
+import com.infinity.MyVoiceApp.core.ui.icons.AddComment
+import com.infinity.MyVoiceApp.core.ui.icons.ExpandContent
+import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
+import com.infinity.MyVoiceApp.core.ui.icons.Settings
 import com.infinity.MyVoiceApp.data.tts.TtsError
 import com.infinity.MyVoiceApp.domain.model.QuickPhrase
 import com.infinity.MyVoiceApp.domain.model.VolumeLevel
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -171,7 +173,7 @@ fun MainScreen(
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(
-                            imageVector = Icons.Rounded.Settings,
+                            imageVector = MyVoiceIcons.Settings,
                             contentDescription = stringResource(R.string.a11y_open_settings),
                             tint = colors.orangeMain,
                         )
@@ -185,34 +187,19 @@ fun MainScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
-            ) {
-                MainTextInput(
-                    text = state.currentText,
-                    onTextChanged = viewModel::onTextChanged,
-                    placeholderColor = placeholderColor.value,
-                    onFocusChanged = { isTextFieldFocused = it },
-                )
-                Spacer(Modifier.height(16.dp))
-                ActionButtonsRow(
-                    state = state,
-                    onSpeakClick = viewModel::onSpeakClicked,
-                    onDisplayClick = viewModel::onDisplayClicked,
-                    onSaveClick = viewModel::onSaveClicked,
-                )
-                Spacer(Modifier.height(16.dp))
-                QuickAccessSection(
-                    phrases = state.phrases,
-                    speakingPhraseId = (state.speakingTarget as? SpeakingTarget.Phrase)?.id,
-                    onPhraseTap = viewModel::onPhraseTapped,
-                    onPhraseEdit = viewModel::onPhraseEdit,
-                    onPhraseRemove = viewModel::onPhraseRemove,
-                )
-            }
+            MainContentList(
+                state = state,
+                onTextChanged = viewModel::onTextChanged,
+                placeholderColor = placeholderColor.value,
+                onFocusChanged = { isTextFieldFocused = it },
+                onSpeakClick = viewModel::onSpeakClicked,
+                onDisplayClick = viewModel::onDisplayClicked,
+                onSaveClick = viewModel::onSaveClicked,
+                onPhraseTap = viewModel::onPhraseTapped,
+                onPhraseEdit = viewModel::onPhraseEdit,
+                onPhraseRemove = viewModel::onPhraseRemove,
+                modifier = Modifier.weight(1f),
+            )
             AnimatedVisibility(visible = isTextFieldFocused && WindowInsets.isImeVisible) {
                 ImeToolbar(
                     modifier = Modifier.imePadding(),
@@ -240,6 +227,101 @@ fun MainScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun MainContentList(
+    state: MainUiState,
+    onTextChanged: (String) -> Unit,
+    placeholderColor: Color,
+    onFocusChanged: (Boolean) -> Unit,
+    onSpeakClick: () -> Unit,
+    onDisplayClick: () -> Unit,
+    onSaveClick: () -> Unit,
+    onPhraseTap: (QuickPhrase) -> Unit,
+    onPhraseEdit: (QuickPhrase) -> Unit,
+    onPhraseRemove: (QuickPhrase) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalMyVoiceColors.current
+    val phrases = state.phrases
+    val speakingPhraseId = (state.speakingTarget as? SpeakingTarget.Phrase)?.id
+
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+    ) {
+        item(key = "text_input") {
+            MainTextInput(
+                text = state.currentText,
+                onTextChanged = onTextChanged,
+                placeholderColor = placeholderColor,
+                onFocusChanged = onFocusChanged,
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        item(key = "actions") {
+            ActionButtonsRow(
+                state = state,
+                onSpeakClick = onSpeakClick,
+                onDisplayClick = onDisplayClick,
+                onSaveClick = onSaveClick,
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+        item(key = "quick_access_title") {
+            Text(
+                text = stringResource(R.string.main_quick_access),
+                style = MyVoiceType.screenTitle,
+                color = colors.black,
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
+        if (phrases.isEmpty()) {
+            item(key = "empty_state") {
+                EmptyQuickAccessState(modifier = Modifier.animateItem())
+            }
+        } else {
+            itemsIndexed(
+                items = phrases,
+                key = { _, phrase -> phrase.id },
+            ) { index, phrase ->
+                val isFirst = index == 0
+                val isLast = index == phrases.lastIndex
+                Surface(
+                    modifier = Modifier.animateItem(),
+                    shape = groupedItemShape(isFirst = isFirst, isLast = isLast),
+                    color = colors.white,
+                ) {
+                    Column {
+                        SwipeablePhraseItem(
+                            phrase = phrase,
+                            isSpeaking = phrase.id == speakingPhraseId,
+                            showTip = phrases.size == 1 && isFirst,
+                            onTap = { onPhraseTap(phrase) },
+                            onEdit = { onPhraseEdit(phrase) },
+                            onRemove = { onPhraseRemove(phrase) },
+                        )
+                        if (!isLast) {
+                            HorizontalDivider(color = colors.blueLight, thickness = 1.dp)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun groupedItemShape(isFirst: Boolean, isLast: Boolean): Shape {
+    val radius = 16.dp
+    val zero = 0.dp
+    return when {
+        isFirst && isLast -> CardCornerShape
+        isFirst -> RoundedCornerShape(topStart = radius, topEnd = radius, bottomStart = zero, bottomEnd = zero)
+        isLast -> RoundedCornerShape(topStart = zero, topEnd = zero, bottomStart = radius, bottomEnd = radius)
+        else -> RectangleShape
     }
 }
 
@@ -312,7 +394,7 @@ private fun ActionButtonsRow(
             modifier = Modifier.weight(1f),
         )
         ActionButton(
-            icon = Icons.Rounded.Fullscreen,
+            icon = MyVoiceIcons.ExpandContent,
             label = stringResource(R.string.action_display),
             type = ActionButtonType.DISPLAY,
             tone = ActionButtonTone.ORANGE,
@@ -320,7 +402,7 @@ private fun ActionButtonsRow(
             modifier = Modifier.weight(1f),
         )
         ActionButton(
-            icon = Icons.Rounded.AddComment,
+            icon = MyVoiceIcons.AddComment,
             label = stringResource(R.string.action_save),
             type = ActionButtonType.SAVE,
             tone = ActionButtonTone.ORANGE,
@@ -341,42 +423,10 @@ private fun speakIconFor(isSpeaking: Boolean, volume: VolumeLevel) = when {
 }
 
 @Composable
-private fun QuickAccessSection(
-    phrases: ImmutableList<QuickPhrase>,
-    speakingPhraseId: String?,
-    onPhraseTap: (QuickPhrase) -> Unit,
-    onPhraseEdit: (QuickPhrase) -> Unit,
-    onPhraseRemove: (QuickPhrase) -> Unit,
-) {
-    val colors = LocalMyVoiceColors.current
-    Column {
-        Text(
-            text = stringResource(R.string.main_quick_access),
-            style = MyVoiceType.screenTitle,
-            color = colors.black,
-        )
-        Spacer(Modifier.height(8.dp))
-        Crossfade(targetState = phrases.isEmpty(), label = "quickAccessCrossfade") { isEmpty ->
-            if (isEmpty) {
-                EmptyQuickAccessState()
-            } else {
-                QuickAccessList(
-                    phrases = phrases,
-                    speakingPhraseId = speakingPhraseId,
-                    onTap = onPhraseTap,
-                    onEdit = onPhraseEdit,
-                    onRemove = onPhraseRemove,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun EmptyQuickAccessState() {
+private fun EmptyQuickAccessState(modifier: Modifier = Modifier) {
     val colors = LocalMyVoiceColors.current
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -404,33 +454,3 @@ private fun EmptyQuickAccessState() {
     }
 }
 
-@Composable
-private fun QuickAccessList(
-    phrases: ImmutableList<QuickPhrase>,
-    speakingPhraseId: String?,
-    onTap: (QuickPhrase) -> Unit,
-    onEdit: (QuickPhrase) -> Unit,
-    onRemove: (QuickPhrase) -> Unit,
-) {
-    val colors = LocalMyVoiceColors.current
-    Card(
-        shape = CardCornerShape,
-        colors = CardDefaults.cardColors(containerColor = colors.white),
-    ) {
-        Column {
-            phrases.forEachIndexed { index, phrase ->
-                SwipeableQuickPhraseRow(
-                    phrase = phrase,
-                    isSpeaking = phrase.id == speakingPhraseId,
-                    showTip = phrases.size == 1 && index == 0,
-                    onTap = { onTap(phrase) },
-                    onEdit = { onEdit(phrase) },
-                    onRemove = { onRemove(phrase) },
-                )
-                if (index != phrases.lastIndex) {
-                    HorizontalDivider(color = colors.blueLight, thickness = 1.dp)
-                }
-            }
-        }
-    }
-}
