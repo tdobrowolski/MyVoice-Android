@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.speech.tts.UtteranceProgressListener
 import com.infinity.MyVoiceApp.data.prefs.SettingsRepository
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
@@ -100,12 +101,26 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     private fun refreshAvailableVoices(engine: TextToSpeech) {
-        _availableVoices.value = engine.voices.orEmpty()
-            .filterNot { it.name.isNullOrBlank() }
+        val available = engine.voices.orEmpty().filterNot { it.name.isNullOrBlank() }
+
+        // Google TTS ships the same voice as a `-local` + `-network` pair with the same base id
+        // (and some voices show up as an installed variant plus a not-installed one). Collapse
+        // each base id to a single row, preferring the variant that works offline: no network
+        // requirement AND the voice data is present on device.
+        val deduped = available
+            .groupBy { baseVoiceId(it.name) }
+            .values
+            .map { group -> group.firstOrNull { it.isTrulyOffline() } ?: group.first() }
+
+        _availableVoices.value = deduped
             .map { it.toVoiceOption() }
             .sortedBy { it.displayName }
             .toPersistentList()
     }
+
+    private fun Voice.isTrulyOffline(): Boolean =
+        !isNetworkConnectionRequired &&
+            !features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
 
     private fun applyPersistedVoice(engine: TextToSpeech) {
         val savedVoiceId = settingsRepository.voiceId.value ?: return

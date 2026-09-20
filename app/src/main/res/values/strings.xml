@@ -72,6 +72,13 @@
     <string name="a11y_voice_requires_network">Requires internet</string>
     <string name="a11y_voice_selected">Selected</string>
 
+    <string name="voice_label_female_voice">Female voice</string>
+    <string name="voice_label_male_voice">Male voice</string>
+    <string name="voice_label_default_voice">Default voice</string>
+    <string name="voice_label_generic_voice">Voice</string>
+    <string name="voice_label_indexed">%1$s %2$d</string>
+    <string name="voice_install_more">Install more voices</string>
+
     <string name="a11y_tap_expand">Tap to expand description</string>
 
     <string name="help_topic_speak_phrases_title">How to make my phrases be spoken out loud?</string>

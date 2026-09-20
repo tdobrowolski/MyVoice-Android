@@ -1,10 +1,16 @@
 package com.infinity.MyVoiceApp.feature.voicepicker
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,16 +22,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,9 +41,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,8 +56,13 @@ import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.domain.model.VoiceLabelKind
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import com.infinity.MyVoiceApp.domain.model.VoiceQuality
+
+// Kept in one place so the sticky-header height stays in sync with the scroll compensation
+// that offsets the selected row out from under it on initial scroll-to-selected.
+private val GroupHeaderHeight: Dp = 32.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,19 +71,20 @@ fun VoicePickerScreen(
     viewModel: VoicePickerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle()
     val colors = LocalMyVoiceColors.current
     val listState = rememberLazyListState()
+    val context = LocalContext.current
+    val headerHeightPx = with(LocalDensity.current) { GroupHeaderHeight.roundToPx() }
 
     LaunchedEffect(state.groups, state.selectedVoiceId) {
         val selectedId = state.selectedVoiceId ?: return@LaunchedEffect
         val flatIndex = flattenedIndexOf(state.groups, selectedId) ?: return@LaunchedEffect
         listState.scrollToItem(flatIndex)
-        val itemInfo = listState.layoutInfo.visibleItemsInfo.find { it.index == flatIndex }
-        if (itemInfo != null) {
-            val viewportCenter = listState.layoutInfo.viewportSize.height / 2
-            val itemCenter = itemInfo.offset + itemInfo.size / 2
-            listState.animateScrollBy((itemCenter - viewportCenter).toFloat())
-        }
+        // scrollToItem lands the row's top at viewport top, where the sticky group header sits
+        // and clips it. Push the list back by exactly the header's height so the row settles
+        // right underneath the header instead.
+        listState.scroll { scrollBy(-headerHeightPx.toFloat()) }
     }
 
     Scaffold(
@@ -77,40 +95,59 @@ fun VoicePickerScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
-            TextField(
-                value = state.query,
+            val searchInteractionSource = remember { MutableInteractionSource() }
+            val searchFieldColors = TextFieldDefaults.colors(
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                focusedContainerColor = colors.white,
+                unfocusedContainerColor = colors.white,
+                cursorColor = colors.orangeMain,
+            )
+            BasicTextField(
+                value = query,
                 onValueChange = viewModel::onQueryChanged,
+                singleLine = true,
+                textStyle = MyVoiceType.searchHint,
+                cursorBrush = SolidColor(colors.orangeMain),
+                interactionSource = searchInteractionSource,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                placeholder = { Text(stringResource(R.string.voice_search_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.blueDark) },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                colors = TextFieldDefaults.colors(
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedContainerColor = colors.white,
-                    unfocusedContainerColor = colors.white,
-                    cursorColor = colors.orangeMain,
-                ),
-            )
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .height(54.dp),
+            ) { innerTextField ->
+                TextFieldDefaults.DecorationBox(
+                    value = query,
+                    innerTextField = innerTextField,
+                    enabled = true,
+                    singleLine = true,
+                    visualTransformation = VisualTransformation.None,
+                    interactionSource = searchInteractionSource,
+                    placeholder = { Text(stringResource(R.string.voice_search_hint), style = MyVoiceType.searchHint) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = colors.blueDark) },
+                    shape = CircleShape,
+                    colors = searchFieldColors,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                )
+            }
 
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                 state.groups.forEach { group ->
                     stickyHeader(key = "header_${group.languageDisplay}") {
                         VoiceGroupHeader(text = group.languageDisplay)
                     }
-                    items(items = group.voices, key = { it.id }) { voice ->
+                    items(items = group.rows, key = { it.voice.id }) { row ->
                         VoiceRow(
-                            voice = voice,
-                            isSelected = voice.id == state.selectedVoiceId,
+                            row = row,
+                            isSelected = row.voice.id == state.selectedVoiceId,
                             onClick = {
-                                viewModel.onVoiceSelected(voice)
+                                viewModel.onVoiceSelected(row.voice)
                                 onDone()
                             },
                         )
                     }
+                }
+                item(key = "install_more_voices_footer") {
+                    InstallMoreVoicesRow(onClick = { openTtsSettings(context) })
                 }
             }
         }
@@ -121,9 +158,9 @@ private fun flattenedIndexOf(groups: List<VoiceGroup>, voiceId: String): Int? {
     var index = 0
     for (group in groups) {
         index++ // header
-        val localIndex = group.voices.indexOfFirst { it.id == voiceId }
+        val localIndex = group.rows.indexOfFirst { it.voice.id == voiceId }
         if (localIndex != -1) return index + localIndex
-        index += group.voices.size
+        index += group.rows.size
     }
     return null
 }
@@ -135,7 +172,7 @@ private fun VoiceGroupHeader(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.background)
-            .height(32.dp)
+            .height(GroupHeaderHeight)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -144,10 +181,15 @@ private fun VoiceGroupHeader(text: String) {
 }
 
 @Composable
-private fun VoiceRow(voice: VoiceOption, isSelected: Boolean, onClick: () -> Unit) {
+private fun VoiceRow(row: VoicePickerRow, isSelected: Boolean, onClick: () -> Unit) {
+    val voice = row.voice
     val colors = LocalMyVoiceColors.current
     val qualityColor = if (voice.quality == VoiceQuality.DEFAULT) colors.blueDark else colors.orangeMain
     val networkContentDescription = stringResource(R.string.a11y_voice_requires_network)
+
+    val primary = primaryLabelFor(voice, row.ordinal)
+    val qualityText = stringResource(qualityLabelRes(voice.quality))
+    val secondary = if (voice.country.isNullOrBlank()) qualityText else "${voice.country} · $qualityText"
 
     Row(
         modifier = Modifier
@@ -159,13 +201,9 @@ private fun VoiceRow(voice: VoiceOption, isSelected: Boolean, onClick: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = voice.displayName, style = MyVoiceType.subheadline, color = colors.black)
+            Text(text = primary, style = MyVoiceType.subheadline, color = colors.black)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = stringResource(qualityLabelRes(voice.quality)),
-                    style = MyVoiceType.caption,
-                    color = qualityColor,
-                )
+                Text(text = secondary, style = MyVoiceType.caption, color = qualityColor)
                 if (voice.requiresNetwork) {
                     Spacer(Modifier.width(4.dp))
                     Icon(
@@ -185,6 +223,73 @@ private fun VoiceRow(voice: VoiceOption, isSelected: Boolean, onClick: () -> Uni
             )
         } else {
             Spacer(Modifier.width(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun primaryLabelFor(voice: VoiceOption, ordinal: Int?): String {
+    val base = when (voice.labelKind) {
+        VoiceLabelKind.FEMALE_VOICE -> stringResource(R.string.voice_label_female_voice)
+        VoiceLabelKind.MALE_VOICE -> stringResource(R.string.voice_label_male_voice)
+        VoiceLabelKind.DEFAULT_VOICE -> stringResource(R.string.voice_label_default_voice)
+        VoiceLabelKind.GENERIC_VOICE -> stringResource(R.string.voice_label_generic_voice)
+        VoiceLabelKind.RAW -> voice.displayName
+    }
+    return if (ordinal != null && voice.labelKind != VoiceLabelKind.RAW) {
+        stringResource(R.string.voice_label_indexed, base, ordinal)
+    } else {
+        base
+    }
+}
+
+@Composable
+private fun InstallMoreVoicesRow(onClick: () -> Unit) {
+    val colors = LocalMyVoiceColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.white)
+            .semantics(mergeDescendants = true) {}
+            .clickable(onClick = onClick, role = Role.Button)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.CloudDownload,
+            contentDescription = null,
+            tint = colors.orangeMain,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = stringResource(R.string.voice_install_more),
+            style = MyVoiceType.subheadline,
+            color = colors.orangeMain,
+        )
+    }
+}
+
+/**
+ * Try engine-specific "install TTS data" intent first (Google TTS handles this and jumps
+ * straight to the voice download flow), then fall back to the system TTS settings screen,
+ * then the generic Settings root. Wrapped so a missing activity can't crash the picker.
+ */
+private fun openTtsSettings(context: Context) {
+    val candidates = listOf(
+        Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+        Intent("com.android.settings.TTS_SETTINGS"),
+        Intent(Settings.ACTION_SETTINGS),
+    )
+    for (intent in candidates) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            if (intent.resolveActivity(context.packageManager) != null) {
+                context.startActivity(intent)
+                return
+            }
+        } catch (_: ActivityNotFoundException) {
+            // Try the next candidate.
         }
     }
 }

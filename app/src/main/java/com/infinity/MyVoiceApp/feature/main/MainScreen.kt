@@ -250,7 +250,7 @@ private fun MainContentList(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
     ) {
         item(key = "text_input") {
             MainTextInput(
@@ -259,7 +259,7 @@ private fun MainContentList(
                 placeholderColor = placeholderColor,
                 onFocusChanged = onFocusChanged,
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(12.dp))
         }
         item(key = "actions") {
             ActionButtonsRow(

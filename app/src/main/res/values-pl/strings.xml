@@ -72,6 +72,13 @@
     <string name="a11y_voice_requires_network">Wymaga internetu</string>
     <string name="a11y_voice_selected">Wybrano</string>
 
+    <string name="voice_label_female_voice">Głos żeński</string>
+    <string name="voice_label_male_voice">Głos męski</string>
+    <string name="voice_label_default_voice">Głos domyślny</string>
+    <string name="voice_label_generic_voice">Głos</string>
+    <string name="voice_label_indexed">%1$s %2$d</string>
+    <string name="voice_install_more">Zainstaluj więcej głosów</string>
+
     <string name="a11y_tap_expand">Naciśnij aby rozwinąć treść.</string>
 
     <string name="help_topic_speak_phrases_title">Jak wypowiedzieć moje frazy na głos?</string>
