@@ -8,6 +8,7 @@ import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,9 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -40,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
@@ -130,15 +133,24 @@ fun VoicePickerScreen(
                 )
             }
 
-            LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 state.groups.forEach { group ->
                     stickyHeader(key = "header_${group.languageDisplay}") {
                         VoiceGroupHeader(text = group.languageDisplay)
                     }
-                    items(items = group.rows, key = { it.voice.id }) { row ->
+                    itemsIndexed(
+                        items = group.rows,
+                        key = { _, row -> row.voice.id },
+                    ) { index, row ->
                         VoiceRow(
                             row = row,
                             isSelected = row.voice.id == state.selectedVoiceId,
+                            shape = sectionShape(index, group.rows.size),
                             onClick = {
                                 viewModel.onVoiceSelected(row.voice)
                                 onDone()
@@ -172,8 +184,7 @@ private fun VoiceGroupHeader(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.background)
-            .height(GroupHeaderHeight)
-            .padding(horizontal = 16.dp),
+            .height(GroupHeaderHeight),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(text = text, style = MyVoiceType.footnote, color = colors.blueDark)
@@ -181,7 +192,12 @@ private fun VoiceGroupHeader(text: String) {
 }
 
 @Composable
-private fun VoiceRow(row: VoicePickerRow, isSelected: Boolean, onClick: () -> Unit) {
+private fun VoiceRow(
+    row: VoicePickerRow,
+    isSelected: Boolean,
+    shape: RoundedCornerShape,
+    onClick: () -> Unit,
+) {
     val voice = row.voice
     val colors = LocalMyVoiceColors.current
     val qualityColor = if (voice.quality == VoiceQuality.DEFAULT) colors.blueDark else colors.orangeMain
@@ -194,6 +210,7 @@ private fun VoiceRow(row: VoicePickerRow, isSelected: Boolean, onClick: () -> Un
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
             .background(colors.white)
             .semantics(mergeDescendants = true) {}
             .clickable(onClick = onClick, role = Role.Button)
@@ -249,6 +266,7 @@ private fun InstallMoreVoicesRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
             .background(colors.white)
             .semantics(mergeDescendants = true) {}
             .clickable(onClick = onClick, role = Role.Button)
@@ -298,4 +316,15 @@ private fun qualityLabelRes(quality: VoiceQuality) = when (quality) {
     VoiceQuality.DEFAULT -> R.string.voice_quality_default
     VoiceQuality.ENHANCED -> R.string.voice_quality_enhanced
     VoiceQuality.PREMIUM -> R.string.voice_quality_premium
+}
+
+private fun sectionShape(index: Int, size: Int): RoundedCornerShape {
+    val large = 16.dp
+    val small = 4.dp
+    return when {
+        size == 1 -> RoundedCornerShape(large)
+        index == 0 -> RoundedCornerShape(topStart = large, topEnd = large, bottomStart = small, bottomEnd = small)
+        index == size - 1 -> RoundedCornerShape(topStart = small, topEnd = small, bottomStart = large, bottomEnd = large)
+        else -> RoundedCornerShape(small)
+    }
 }
