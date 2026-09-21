@@ -5,11 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
@@ -17,8 +20,6 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.AddCircle
 import androidx.compose.material.icons.rounded.RemoveCircle
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -36,13 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.infinity.MyVoiceApp.R
-import com.infinity.MyVoiceApp.core.theme.CardCornerShape
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import com.infinity.MyVoiceApp.core.ui.SliderRow
+import com.infinity.MyVoiceApp.core.ui.sectionShape
 
-private const val RATE_MIN = 0.5f
+private const val RATE_MIN = 0.0f
 private const val RATE_MAX = 2.0f
 private const val RATE_DEFAULT = 1.0f
 private const val PITCH_MIN = 0.0f
@@ -73,7 +75,7 @@ fun SettingsScreen(
                 .fillMaxWidth()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(vertical = 16.dp),
+                .padding(top = 0.dp, bottom = 16.dp),
         ) {
             SettingsSection(
                 title = stringResource(R.string.settings_section_speech),
@@ -82,6 +84,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = stringResource(R.string.settings_row_speech_voice),
                     subtitle = state.selectedVoiceLabel ?: stringResource(R.string.settings_default_voice),
+                    shape = sectionShape(0, 1),
                     onClick = onOpenVoicePicker,
                 )
             }
@@ -97,6 +100,7 @@ fun SettingsScreen(
                     defaultValue = RATE_DEFAULT,
                     startIcon = Icons.AutoMirrored.Rounded.DirectionsWalk,
                     endIcon = Icons.AutoMirrored.Rounded.DirectionsRun,
+                    shape = sectionShape(0, 1),
                 )
             }
 
@@ -111,6 +115,7 @@ fun SettingsScreen(
                     defaultValue = PITCH_DEFAULT,
                     startIcon = Icons.Rounded.RemoveCircle,
                     endIcon = Icons.Rounded.AddCircle,
+                    shape = sectionShape(0, 1),
                 )
             }
 
@@ -120,12 +125,14 @@ fun SettingsScreen(
             ) {
                 SettingsRow(
                     title = stringResource(R.string.settings_row_rate_this_app),
+                    shape = sectionShape(0, 2),
                     onClick = {
                         openPlayStore(context = context, onFailure = { showCantOpenStoreDialog = true })
                     },
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_row_send_feedback),
+                    shape = sectionShape(1, 2),
                     onClick = {
                         sendFeedback(
                             context = context,
@@ -168,14 +175,13 @@ private fun SettingsSection(
             color = colors.blueDark,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
-        Card(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
-            shape = CardCornerShape,
-            colors = CardDefaults.cardColors(containerColor = colors.white),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Column { content() }
+            content()
         }
         Text(
             text = footer,
@@ -191,13 +197,16 @@ private fun SettingsSection(
 @Composable
 private fun SettingsRow(
     title: String,
-    subtitle: String? = null,
+    shape: RoundedCornerShape,
     onClick: () -> Unit,
+    subtitle: String? = null,
 ) {
     val colors = LocalMyVoiceColors.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
+            .background(colors.white)
             .semantics(mergeDescendants = true) {}
             .clickable(onClick = onClick, role = Role.Button)
             .padding(horizontal = 16.dp, vertical = 14.dp),

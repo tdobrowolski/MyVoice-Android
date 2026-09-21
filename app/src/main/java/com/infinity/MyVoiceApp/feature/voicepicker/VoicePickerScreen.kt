@@ -65,6 +65,7 @@ import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
+import com.infinity.MyVoiceApp.core.ui.sectionShape
 import com.infinity.MyVoiceApp.core.ui.icons.Cloud
 import com.infinity.MyVoiceApp.core.ui.icons.CloudDownload
 import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
@@ -372,15 +373,4 @@ private fun qualityLabelRes(quality: VoiceQuality) = when (quality) {
     VoiceQuality.DEFAULT -> R.string.voice_quality_default
     VoiceQuality.ENHANCED -> R.string.voice_quality_enhanced
     VoiceQuality.PREMIUM -> R.string.voice_quality_premium
-}
-
-private fun sectionShape(index: Int, size: Int): RoundedCornerShape {
-    val large = 16.dp
-    val small = 4.dp
-    return when {
-        size == 1 -> RoundedCornerShape(large)
-        index == 0 -> RoundedCornerShape(topStart = large, topEnd = large, bottomStart = small, bottomEnd = small)
-        index == size - 1 -> RoundedCornerShape(topStart = small, topEnd = small, bottomStart = large, bottomEnd = large)
-        else -> RoundedCornerShape(small)
-    }
 }

@@ -72,7 +72,7 @@ fun HelpScreen(onNavigateBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
         ) {
             itemsIndexed(HelpTopic.entries, key = { _, topic -> topic.name }) { index, topic ->
                 HelpCard(
