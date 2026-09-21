@@ -78,6 +78,7 @@
     <string name="voice_label_generic_voice">Voice</string>
     <string name="voice_label_indexed">%1$s %2$d</string>
     <string name="voice_install_more">Install more voices</string>
+    <string name="voice_network_required">Network required</string>
 
     <string name="a11y_tap_expand">Tap to expand description</string>
 

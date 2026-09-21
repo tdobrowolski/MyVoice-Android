@@ -151,6 +151,17 @@ class TextToSpeechEngine @Inject constructor(
         tts?.voices?.find { it.name == voice.id }?.let { tts?.setVoice(it) }
     }
 
+    /**
+     * Re-enumerate installed voices from the TTS service. Call this when returning from an
+     * external voice-install flow — the initial snapshot from [onTtsInit] is otherwise held
+     * for the process lifetime.
+     */
+    fun refreshVoices() {
+        val engine = tts ?: return
+        if (!_isReady.value) return
+        refreshAvailableVoices(engine)
+    }
+
     fun currentLanguageTag(): String = tts?.voice?.locale?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
 
     fun shutdown() {

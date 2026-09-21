@@ -68,6 +68,10 @@ class VoicePickerViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setVoiceId(voice.id) }
     }
 
+    fun refreshVoices() {
+        ttsEngine.refreshVoices()
+    }
+
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
     }

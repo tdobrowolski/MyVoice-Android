@@ -28,8 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -37,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,18 +46,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.core.ui.icons.Cloud
+import com.infinity.MyVoiceApp.core.ui.icons.CloudDownload
+import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
 import com.infinity.MyVoiceApp.domain.model.VoiceLabelKind
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import com.infinity.MyVoiceApp.domain.model.VoiceQuality
@@ -90,6 +99,17 @@ fun VoicePickerScreen(
         listState.scroll { scrollBy(-headerHeightPx.toFloat()) }
     }
 
+    // Re-enumerate voices whenever the picker resumes, so a voice the user just downloaded from
+    // the system TTS settings shows up as installed instead of network-only.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshVoices()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     Scaffold(
         topBar = { ModalTopBar(title = stringResource(R.string.nav_title_select_voice), onDismiss = onDone) },
     ) { innerPadding ->
@@ -106,6 +126,7 @@ fun VoicePickerScreen(
                 unfocusedContainerColor = colors.white,
                 cursorColor = colors.orangeMain,
             )
+            val searchLabel = stringResource(R.string.voice_search_hint)
             BasicTextField(
                 value = query,
                 onValueChange = viewModel::onQueryChanged,
@@ -116,7 +137,8 @@ fun VoicePickerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .height(54.dp),
+                    .height(54.dp)
+                    .semantics { contentDescription = searchLabel },
             ) { innerTextField ->
                 TextFieldDefaults.DecorationBox(
                     value = query,
@@ -159,6 +181,7 @@ fun VoicePickerScreen(
                     }
                 }
                 item(key = "install_more_voices_footer") {
+                    Spacer(Modifier.height(8.dp))
                     InstallMoreVoicesRow(onClick = { openTtsSettings(context) })
                 }
             }
@@ -184,7 +207,8 @@ private fun VoiceGroupHeader(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.background)
-            .height(GroupHeaderHeight),
+            .height(GroupHeaderHeight)
+            .semantics { heading() },
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(text = text, style = MyVoiceType.footnote, color = colors.blueDark)
@@ -200,32 +224,55 @@ private fun VoiceRow(
 ) {
     val voice = row.voice
     val colors = LocalMyVoiceColors.current
-    val qualityColor = if (voice.quality == VoiceQuality.DEFAULT) colors.blueDark else colors.orangeMain
-    val networkContentDescription = stringResource(R.string.a11y_voice_requires_network)
+    val qualityColor = if (voice.quality == VoiceQuality.PREMIUM) colors.orangeMain else colors.blueDark
 
     val primary = primaryLabelFor(voice, row.ordinal)
     val qualityText = stringResource(qualityLabelRes(voice.quality))
-    val secondary = if (voice.country.isNullOrBlank()) qualityText else "${voice.country} · $qualityText"
+    val networkRequiredLabel = stringResource(R.string.voice_network_required)
+    val selectedLabel = stringResource(R.string.a11y_voice_selected)
+    val a11yLabel = buildString {
+        append(primary)
+        append(", ")
+        append(qualityText)
+        if (voice.requiresNetwork) {
+            append(", ")
+            append(networkRequiredLabel)
+        }
+        if (isSelected) {
+            append(", ")
+            append(selectedLabel)
+        }
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(colors.white)
-            .semantics(mergeDescendants = true) {}
-            .clickable(onClick = onClick, role = Role.Button)
+            .clickable(onClick = onClick)
+            .clearAndSetSemantics {
+                contentDescription = a11yLabel
+                role = Role.Button
+            }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(text = primary, style = MyVoiceType.subheadline, color = colors.black)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = secondary, style = MyVoiceType.caption, color = qualityColor)
+                Text(text = qualityText, style = MyVoiceType.caption, color = qualityColor)
                 if (voice.requiresNetwork) {
-                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = " · ",
+                        style = MyVoiceType.caption,
+                        color = colors.blueDark,
+                    )
                     Icon(
-                        imageVector = Icons.Rounded.Cloud,
-                        contentDescription = networkContentDescription,
+                        imageVector = MyVoiceIcons.Cloud,
+                        contentDescription = null,
                         tint = colors.blueDark,
                         modifier = Modifier.size(14.dp),
                     )
@@ -270,11 +317,12 @@ private fun InstallMoreVoicesRow(onClick: () -> Unit) {
             .background(colors.white)
             .semantics(mergeDescendants = true) {}
             .clickable(onClick = onClick, role = Role.Button)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            imageVector = Icons.Rounded.CloudDownload,
+            imageVector = MyVoiceIcons.CloudDownload,
             contentDescription = null,
             tint = colors.orangeMain,
             modifier = Modifier.size(20.dp),
