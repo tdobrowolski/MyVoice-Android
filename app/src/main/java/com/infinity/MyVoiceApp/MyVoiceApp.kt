@@ -26,19 +26,19 @@ fun MyVoiceApp() {
         }
         composable<MyVoiceRoute.Settings> {
             SettingsScreen(
-                onDone = { navController.popBackStack() },
+                onNavigateBack = { navController.popBackStack() },
                 onOpenVoicePicker = { navController.navigate(MyVoiceRoute.VoicePicker) },
             )
         }
         composable<MyVoiceRoute.VoicePicker> {
-            VoicePickerScreen(onDone = { navController.popBackStack() })
+            VoicePickerScreen(onNavigateBack = { navController.popBackStack() })
         }
         composable<MyVoiceRoute.Display> { backStackEntry ->
             val route: MyVoiceRoute.Display = backStackEntry.toRoute()
             DisplayScreen(text = route.text, onClose = { navController.popBackStack() })
         }
         composable<MyVoiceRoute.Help> {
-            HelpScreen(onDone = { navController.popBackStack() })
+            HelpScreen(onNavigateBack = { navController.popBackStack() })
         }
     }
 }

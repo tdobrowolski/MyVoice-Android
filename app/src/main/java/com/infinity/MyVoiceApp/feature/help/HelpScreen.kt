@@ -46,7 +46,7 @@ import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.CardCornerShape
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
-import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import kotlinx.coroutines.launch
 
 private enum class HelpTopic {
@@ -54,13 +54,18 @@ private enum class HelpTopic {
 }
 
 @Composable
-fun HelpScreen(onDone: () -> Unit) {
+fun HelpScreen(onNavigateBack: () -> Unit) {
     var expandedTopic by remember { mutableStateOf<HelpTopic?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
     Scaffold(
-        topBar = { ModalTopBar(title = stringResource(R.string.nav_title_help), onDismiss = onDone) },
+        topBar = {
+            SecondaryScreenTopBar(
+                title = stringResource(R.string.nav_title_help),
+                onNavigateBack = onNavigateBack,
+            )
+        },
     ) { innerPadding ->
         LazyColumn(
             state = listState,

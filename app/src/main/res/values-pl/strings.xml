@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">MyVoice</string>
 
-    <string name="action_done">Gotowe</string>
+    <string name="action_navigate_back">Wstecz</string>
     <string name="action_close">Zamknij</string>
 
     <string name="nav_title_settings">Ustawienia</string>

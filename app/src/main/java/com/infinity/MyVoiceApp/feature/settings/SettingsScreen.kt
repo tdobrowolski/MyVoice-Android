@@ -39,7 +39,7 @@ import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.CardCornerShape
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
-import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import com.infinity.MyVoiceApp.core.ui.SliderRow
 
 private const val RATE_MIN = 0.5f
@@ -51,7 +51,7 @@ private const val PITCH_DEFAULT = 1.0f
 
 @Composable
 fun SettingsScreen(
-    onDone: () -> Unit,
+    onNavigateBack: () -> Unit,
     onOpenVoicePicker: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -61,7 +61,12 @@ fun SettingsScreen(
     var showNoMailDialog by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = { ModalTopBar(title = stringResource(R.string.nav_title_settings), onDismiss = onDone) },
+        topBar = {
+            SecondaryScreenTopBar(
+                title = stringResource(R.string.nav_title_settings),
+                onNavigateBack = onNavigateBack,
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier

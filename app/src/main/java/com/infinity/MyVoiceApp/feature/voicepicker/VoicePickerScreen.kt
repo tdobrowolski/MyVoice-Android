@@ -64,7 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
-import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import com.infinity.MyVoiceApp.core.ui.icons.Cloud
 import com.infinity.MyVoiceApp.core.ui.icons.CloudDownload
 import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
@@ -72,14 +72,18 @@ import com.infinity.MyVoiceApp.domain.model.VoiceLabelKind
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import com.infinity.MyVoiceApp.domain.model.VoiceQuality
 
-// Kept in one place so the sticky-header height stays in sync with the scroll compensation
-// that offsets the selected row out from under it on initial scroll-to-selected.
+// Kept together so the sticky-header height, list padding and row spacing stay in sync with
+// the scroll compensation that offsets the selected row out from under the sticky header on
+// initial scroll-to-selected. Sticky headers pin at the viewport top (y=0), while items rest at
+// y=contentPadding.top after scrollToItem — the delta between those is the scroll compensation.
 private val GroupHeaderHeight: Dp = 32.dp
+private val ListVerticalPadding: Dp = 8.dp
+private val RowSpacing: Dp = 2.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoicePickerScreen(
-    onDone: () -> Unit,
+    onNavigateBack: () -> Unit,
     viewModel: VoicePickerViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,16 +91,15 @@ fun VoicePickerScreen(
     val colors = LocalMyVoiceColors.current
     val listState = rememberLazyListState()
     val context = LocalContext.current
-    val headerHeightPx = with(LocalDensity.current) { GroupHeaderHeight.roundToPx() }
+    val stickyHeaderOffsetPx = with(LocalDensity.current) {
+        (GroupHeaderHeight - ListVerticalPadding).roundToPx()
+    }
 
     LaunchedEffect(state.groups, state.selectedVoiceId) {
         val selectedId = state.selectedVoiceId ?: return@LaunchedEffect
         val flatIndex = flattenedIndexOf(state.groups, selectedId) ?: return@LaunchedEffect
-        listState.scrollToItem(flatIndex)
-        // scrollToItem lands the row's top at viewport top, where the sticky group header sits
-        // and clips it. Push the list back by exactly the header's height so the row settles
-        // right underneath the header instead.
-        listState.scroll { scrollBy(-headerHeightPx.toFloat()) }
+        // Negative offset seats the row right beneath the sticky header instead of behind it.
+        listState.scrollToItem(flatIndex, scrollOffset = -stickyHeaderOffsetPx)
     }
 
     // Re-enumerate voices whenever the picker resumes, so a voice the user just downloaded from
@@ -111,7 +114,12 @@ fun VoicePickerScreen(
     }
 
     Scaffold(
-        topBar = { ModalTopBar(title = stringResource(R.string.nav_title_select_voice), onDismiss = onDone) },
+        topBar = {
+            SecondaryScreenTopBar(
+                title = stringResource(R.string.nav_title_select_voice),
+                onNavigateBack = onNavigateBack,
+            )
+        },
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -136,7 +144,7 @@ fun VoicePickerScreen(
                 interactionSource = searchInteractionSource,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .padding(start = 16.dp, 0.dp, end = 16.dp, bottom = 8.dp)
                     .height(54.dp)
                     .semantics { contentDescription = searchLabel },
             ) { innerTextField ->
@@ -158,8 +166,8 @@ fun VoicePickerScreen(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = ListVerticalPadding),
+                verticalArrangement = Arrangement.spacedBy(RowSpacing),
             ) {
                 state.groups.forEach { group ->
                     stickyHeader(key = "header_${group.languageDisplay}") {
@@ -175,7 +183,7 @@ fun VoicePickerScreen(
                             shape = sectionShape(index, group.rows.size),
                             onClick = {
                                 viewModel.onVoiceSelected(row.voice)
-                                onDone()
+                                onNavigateBack()
                             },
                         )
                     }
