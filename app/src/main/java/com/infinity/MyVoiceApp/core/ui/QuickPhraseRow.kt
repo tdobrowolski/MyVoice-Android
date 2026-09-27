@@ -2,9 +2,11 @@ package com.infinity.MyVoiceApp.core.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,19 +62,19 @@ fun QuickPhraseRow(
                 role = Role.Button
                 if (a11yActions.isNotEmpty()) customActions = a11yActions
             }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .background(iconBg, CircleShape),
-            contentAlignment = Alignment.Center,
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = iconFg, modifier = Modifier.size(20.dp))
-        }
-        Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(text = phrase.text, style = MyVoiceType.subheadline, color = colors.black)
+            Text(
+                text = phrase.text,
+                style = MyVoiceType.subheadlineSemiBold,
+                color = colors.black
+            )
             if (showTip) {
                 Text(
                     text = stringResource(R.string.main_tip_select_text),
@@ -80,6 +82,14 @@ fun QuickPhraseRow(
                     color = colors.blueDark,
                 )
             }
+        }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .background(iconBg, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(imageVector = Icons.Rounded.GraphicEq, contentDescription = null, tint = iconFg, modifier = Modifier.size(24.dp))
         }
     }
 }

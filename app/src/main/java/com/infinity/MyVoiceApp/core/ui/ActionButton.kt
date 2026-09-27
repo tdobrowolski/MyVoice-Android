@@ -6,9 +6,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -34,7 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.infinity.MyVoiceApp.core.theme.CardCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 
@@ -45,9 +46,9 @@ enum class ActionButtonType(
     val badgeSize: DpSize,
     val iconSize: Dp,
 ) {
-    SPEAK(badgeSize = DpSize(50.dp, 50.dp), iconSize = 24.dp),
-    DISPLAY(badgeSize = DpSize(50.dp, 50.dp), iconSize = 26.dp),
-    SAVE(badgeSize = DpSize(50.dp, 50.dp), iconSize = 22.dp),
+    SPEAK(badgeSize = DpSize(54.dp, 54.dp), iconSize = 32.dp),
+    DISPLAY(badgeSize = DpSize(58.dp, 58.dp), iconSize = 34.dp),
+    SAVE(badgeSize = DpSize(58.dp, 58.dp), iconSize = 30.dp),
 }
 
 /** [RoundedPolygon.toShape] is `@Composable` (it `remember`s the path), so the badge shape is resolved here. */
@@ -92,15 +93,16 @@ fun ActionButton(
                 this.contentDescription = contentDescription
                 role = Role.Button
             },
-        shape = CardCornerShape,
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = colors.white),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         interactionSource = interactionSource,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp),
+                .fillMaxSize()
+                .padding(top = 14.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -120,7 +122,7 @@ fun ActionButton(
                 text = label,
                 style = MyVoiceType.buttonLabel,
                 color = colors.black,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 10.dp),
             )
         }
     }

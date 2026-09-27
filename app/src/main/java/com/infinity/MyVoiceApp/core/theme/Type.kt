@@ -28,6 +28,7 @@ object MyVoiceType {
     val searchHint = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 17.sp)
     val body = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 15.sp)
     val bodySecondary = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 15.sp)
+    val subheadlineSemiBold = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     val subheadline = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 14.sp)
     val footnote = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp)
     val caption = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 12.sp)

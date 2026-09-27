@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
@@ -19,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
+import com.infinity.MyVoiceApp.core.ui.icons.DeleteSweep
+import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
 import com.infinity.MyVoiceApp.domain.model.QuickPhrase
 
 /**
@@ -98,7 +99,7 @@ private fun SwipeActionBackground(
     }
     val icon = when (direction) {
         SwipeToDismissBoxValue.StartToEnd -> Icons.Rounded.Edit
-        SwipeToDismissBoxValue.EndToStart -> Icons.Rounded.Delete
+        SwipeToDismissBoxValue.EndToStart -> MyVoiceIcons.DeleteSweep
         SwipeToDismissBoxValue.Settled -> null
     }
     Box(

@@ -8,10 +8,12 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -250,7 +252,7 @@ private fun MainContentList(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 16.dp),
     ) {
         item(key = "text_input") {
             MainTextInput(
@@ -362,7 +364,7 @@ private fun MainTextInput(
                 )
             },
             textStyle = MyVoiceType.bodyEmphasis.copy(color = colors.black),
-            shape = CardCornerShape,
+            shape = RoundedCornerShape(24.dp),
             colors = TextFieldDefaults.colors(
                 cursorColor = colors.orangeMain,
                 focusedIndicatorColor = Color.Transparent,
@@ -381,8 +383,11 @@ private fun ActionButtonsRow(
     onDisplayClick: () -> Unit,
     onSaveClick: () -> Unit,
 ) {
+    // IntrinsicSize.Min + fillMaxHeight makes every button match the tallest one (e.g. a wrapped label).
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ActionButton(
@@ -391,7 +396,7 @@ private fun ActionButtonsRow(
             type = ActionButtonType.SPEAK,
             tone = if (state.isSpeaking) ActionButtonTone.RED else ActionButtonTone.ORANGE,
             onClick = onSpeakClick,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         ActionButton(
             icon = MyVoiceIcons.ExpandContent,
@@ -399,7 +404,7 @@ private fun ActionButtonsRow(
             type = ActionButtonType.DISPLAY,
             tone = ActionButtonTone.ORANGE,
             onClick = onDisplayClick,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
         ActionButton(
             icon = MyVoiceIcons.AddComment,
@@ -407,7 +412,7 @@ private fun ActionButtonsRow(
             type = ActionButtonType.SAVE,
             tone = ActionButtonTone.ORANGE,
             onClick = onSaveClick,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
         )
     }
 }
