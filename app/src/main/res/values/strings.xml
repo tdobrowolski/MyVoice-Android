@@ -35,10 +35,6 @@
     <string name="tts_error_network">Voice requires internet — check connection.</string>
     <string name="tts_error_generic">Couldn\'t speak that phrase. Please try again.</string>
 
-    <string name="ime_paste">Paste from clipboard</string>
-    <string name="ime_clear">Clear</string>
-    <string name="ime_clear_a11y">Clear text field</string>
-    <string name="ime_hide_keyboard">Hide keyboard</string>
 
     <string name="action_ok">OK</string>
 

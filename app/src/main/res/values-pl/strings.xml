@@ -35,10 +35,6 @@
     <string name="tts_error_network">Ten głos wymaga połączenia z internetem — sprawdź połączenie.</string>
     <string name="tts_error_generic">Nie udało się wypowiedzieć tej frazy. Spróbuj ponownie.</string>
 
-    <string name="ime_paste">Wklej ze schowka</string>
-    <string name="ime_clear">Wyczyść</string>
-    <string name="ime_clear_a11y">Wyczyść pole tekstowe</string>
-    <string name="ime_hide_keyboard">Schowaj klawiaturę</string>
 
     <string name="action_ok">OK</string>
 

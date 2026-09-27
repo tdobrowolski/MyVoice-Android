@@ -109,14 +109,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { phraseRepository.remove(phrase.id) }
     }
 
-    fun onClearText() {
-        currentText.value = ""
-    }
-
-    fun onPasteText(text: String) {
-        currentText.value = text
-    }
-
     fun stopSpeaking() {
         if (uiState.value.isSpeaking) ttsEngine.stop()
     }

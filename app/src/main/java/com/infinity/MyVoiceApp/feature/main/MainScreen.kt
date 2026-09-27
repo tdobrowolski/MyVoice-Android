@@ -1,25 +1,24 @@
 package com.infinity.MyVoiceApp.feature.main
 
 import androidx.compose.animation.Animatable
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.keyframes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -51,21 +50,21 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -84,7 +83,6 @@ import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.ActionButton
 import com.infinity.MyVoiceApp.core.ui.ActionButtonTone
 import com.infinity.MyVoiceApp.core.ui.ActionButtonType
-import com.infinity.MyVoiceApp.core.ui.ImeToolbar
 import com.infinity.MyVoiceApp.core.ui.SwipeablePhraseItem
 import com.infinity.MyVoiceApp.core.ui.icons.AddComment
 import com.infinity.MyVoiceApp.core.ui.icons.ExpandContent
@@ -93,9 +91,8 @@ import com.infinity.MyVoiceApp.core.ui.icons.Settings
 import com.infinity.MyVoiceApp.data.tts.TtsError
 import com.infinity.MyVoiceApp.domain.model.QuickPhrase
 import com.infinity.MyVoiceApp.domain.model.VolumeLevel
-import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     onOpenHelp: () -> Unit,
@@ -110,10 +107,7 @@ fun MainScreen(
     val networkErrorMessage = stringResource(R.string.tts_error_network)
     val genericErrorMessage = stringResource(R.string.tts_error_generic)
     val placeholderColor = remember { Animatable(colors.blueDark) }
-    val clipboard = LocalClipboard.current
-    val focusManager = LocalFocusManager.current
-    val scope = rememberCoroutineScope()
-    var isTextFieldFocused by remember { mutableStateOf(false) }
+    var actionButtonsCenterY by remember { mutableFloatStateOf(0f) }
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         viewModel.stopSpeaking()
@@ -152,84 +146,75 @@ fun MainScreen(
         }
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            CenterAlignedTopAppBar(
-                title = {
-                    Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color.Transparent,
-                    scrolledContainerColor = Color.Transparent,
-                ),
-                navigationIcon = {
-                    IconButton(onClick = onOpenHelp) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                            contentDescription = stringResource(R.string.a11y_open_help),
-                            tint = colors.orangeMain,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = onOpenSettings) {
-                        Icon(
-                            imageVector = MyVoiceIcons.Settings,
-                            contentDescription = stringResource(R.string.a11y_open_settings),
-                            tint = colors.orangeMain,
-                        )
-                    }
-                },
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.background),
+    ) {
+        ActionButtonsAnchoredOverlay(bottomY = { actionButtonsCenterY })
+        Scaffold(
+            containerColor = Color.Transparent,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = onOpenHelp) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                                contentDescription = stringResource(R.string.a11y_open_help),
+                                tint = colors.orangeMain,
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(
+                                imageVector = MyVoiceIcons.Settings,
+                                contentDescription = stringResource(R.string.a11y_open_settings),
+                                tint = colors.orangeMain,
+                            )
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
             MainContentList(
                 state = state,
                 onTextChanged = viewModel::onTextChanged,
                 placeholderColor = placeholderColor.value,
-                onFocusChanged = { isTextFieldFocused = it },
                 onSpeakClick = viewModel::onSpeakClicked,
                 onDisplayClick = viewModel::onDisplayClicked,
                 onSaveClick = viewModel::onSaveClicked,
                 onPhraseTap = viewModel::onPhraseTapped,
                 onPhraseEdit = viewModel::onPhraseEdit,
                 onPhraseRemove = viewModel::onPhraseRemove,
-                modifier = Modifier.weight(1f),
+                onActionButtonsCenterChanged = { actionButtonsCenterY = it },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding(),
             )
-            AnimatedVisibility(visible = isTextFieldFocused && WindowInsets.isImeVisible) {
-                ImeToolbar(
-                    modifier = Modifier.imePadding(),
-                    onPaste = {
-                        scope.launch {
-                            val pastedText = clipboard.getClipEntry()
-                                ?.clipData
-                                ?.getItemAt(0)
-                                ?.text
-                                ?.toString()
-                                ?.trim()
-                            if (pastedText.isNullOrEmpty()) {
-                                haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                            } else {
-                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                viewModel.onPasteText(pastedText)
-                            }
-                        }
-                    },
-                    onClear = {
-                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                        viewModel.onClearText()
-                    },
-                    onHideKeyboard = { focusManager.clearFocus() },
-                )
-            }
         }
     }
+}
+
+/** Reads [bottomY] in its own scope so scrolling recomposes only the overlay, not the whole screen. */
+@Composable
+private fun ActionButtonsAnchoredOverlay(bottomY: () -> Float) {
+    val height = with(LocalDensity.current) { bottomY().toDp() }
+    MainBackgroundOverlay(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height),
+    )
 }
 
 @Composable
@@ -237,13 +222,13 @@ private fun MainContentList(
     state: MainUiState,
     onTextChanged: (String) -> Unit,
     placeholderColor: Color,
-    onFocusChanged: (Boolean) -> Unit,
     onSpeakClick: () -> Unit,
     onDisplayClick: () -> Unit,
     onSaveClick: () -> Unit,
     onPhraseTap: (QuickPhrase) -> Unit,
     onPhraseEdit: (QuickPhrase) -> Unit,
     onPhraseRemove: (QuickPhrase) -> Unit,
+    onActionButtonsCenterChanged: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMyVoiceColors.current
@@ -259,7 +244,6 @@ private fun MainContentList(
                 text = state.currentText,
                 onTextChanged = onTextChanged,
                 placeholderColor = placeholderColor,
-                onFocusChanged = onFocusChanged,
             )
             Spacer(Modifier.height(12.dp))
         }
@@ -269,6 +253,7 @@ private fun MainContentList(
                 onSpeakClick = onSpeakClick,
                 onDisplayClick = onDisplayClick,
                 onSaveClick = onSaveClick,
+                onVerticalCenterChanged = onActionButtonsCenterChanged,
             )
             Spacer(Modifier.height(16.dp))
         }
@@ -332,7 +317,6 @@ private fun MainTextInput(
     text: String,
     onTextChanged: (String) -> Unit,
     placeholderColor: Color,
-    onFocusChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMyVoiceColors.current
@@ -351,7 +335,6 @@ private fun MainTextInput(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 200.dp)
-                .onFocusChanged { onFocusChanged(it.isFocused) }
                 .semantics {
                     contentDescription = phraseLabel
                     stateDescription = phraseHint
@@ -382,12 +365,21 @@ private fun ActionButtonsRow(
     onSpeakClick: () -> Unit,
     onDisplayClick: () -> Unit,
     onSaveClick: () -> Unit,
+    onVerticalCenterChanged: (Float) -> Unit,
 ) {
+    // The LazyColumn stops laying out this row once it scrolls away, so clear the anchor instead of leaving it stale.
+    DisposableEffect(Unit) {
+        onDispose { onVerticalCenterChanged(0f) }
+    }
+
     // IntrinsicSize.Min + fillMaxHeight makes every button match the tallest one (e.g. a wrapped label).
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min),
+            .height(IntrinsicSize.Min)
+            .onGloballyPositioned { coordinates ->
+                onVerticalCenterChanged(coordinates.positionInRoot().y + coordinates.size.height / 2f)
+            },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ActionButton(

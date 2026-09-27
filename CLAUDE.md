@@ -42,7 +42,7 @@ com.infinity.MyVoiceApp/
 │   ├── navigation/              MyVoiceRoute sealed interface (typed nav args)
 │   ├── theme/                   Color/Type/Shape/Theme — brand palette + Poppins type scale
 │   └── ui/                      Reusable composables: ActionButton, SliderRow, QuickPhraseRow,
-│                                 SwipeableQuickPhraseRow, ImeToolbar, ModalTopBar
+│                                 SwipeableQuickPhraseRow, ModalTopBar
 ├── data/
 │   ├── db/                      Room: MyVoiceDatabase, PhraseDao, PhraseEntity
 │   ├── prefs/                   SettingsRepository (DataStore-backed, exposes StateFlow)
