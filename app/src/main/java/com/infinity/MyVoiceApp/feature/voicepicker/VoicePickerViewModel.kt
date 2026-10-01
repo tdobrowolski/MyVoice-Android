@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.infinity.MyVoiceApp.data.prefs.SettingsRepository
 import com.infinity.MyVoiceApp.data.tts.TextToSpeechEngine
-import com.infinity.MyVoiceApp.domain.model.VoiceLabelKind
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -37,8 +36,8 @@ class VoicePickerViewModel @Inject constructor(
     val uiState: StateFlow<VoicePickerUiState> = combine(
         filterQuery,
         ttsEngine.availableVoices,
-        settingsRepository.voiceId,
-    ) { query, voices, selectedId ->
+        ttsEngine.selectedVoice,
+    ) { query, voices, selectedVoice ->
         val filtered = if (query.isBlank()) {
             voices
         } else {
@@ -51,13 +50,10 @@ class VoicePickerViewModel @Inject constructor(
             .groupBy { it.languageDisplay }
             .toSortedMap()
             .map { (language, voicesInGroup) ->
-                val rows = voicesInGroup
-                    .sortedBy { it.displayName }
-                    .assignOrdinals()
-                VoiceGroup(language, rows.toPersistentList())
+                VoiceGroup(language, voicesInGroup.sortedBy { it.displayName }.toPersistentList())
             }
             .toPersistentList()
-        VoicePickerUiState(groups = groups, selectedVoiceId = selectedId)
+        VoicePickerUiState(groups = groups, selectedVoiceId = selectedVoice?.id)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoicePickerUiState())
 
     fun onQueryChanged(value: String) {
@@ -74,37 +70,5 @@ class VoicePickerViewModel @Inject constructor(
 
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
-    }
-}
-
-/**
- * Assign a 1-based ordinal to voices that read better with one.
- *
- * `GENERIC_VOICE` always gets a number — bare "Voice" reads like a placeholder, whereas
- * "Voice 1" reads like the first variant. The gendered and default kinds only get a number
- * when two of them collide inside the same language group; a lone "Female voice" or
- * "Default voice" reads fine on its own. `RAW` labels are already unique per voice, so they
- * never take an ordinal.
- */
-private fun List<VoiceOption>.assignOrdinals(): List<VoicePickerRow> {
-    val counts = groupingBy { it.labelKind }.eachCount()
-    val running = mutableMapOf<VoiceLabelKind, Int>()
-    return map { voice ->
-        val kind = voice.labelKind
-        val needsOrdinal = when (kind) {
-            VoiceLabelKind.GENERIC_VOICE -> true
-            VoiceLabelKind.FEMALE_VOICE,
-            VoiceLabelKind.MALE_VOICE,
-            VoiceLabelKind.DEFAULT_VOICE -> (counts[kind] ?: 0) > 1
-            VoiceLabelKind.RAW -> false
-        }
-        val ordinal = if (needsOrdinal) {
-            val next = (running[kind] ?: 0) + 1
-            running[kind] = next
-            next
-        } else {
-            null
-        }
-        VoicePickerRow(voice = voice, ordinal = ordinal)
     }
 }

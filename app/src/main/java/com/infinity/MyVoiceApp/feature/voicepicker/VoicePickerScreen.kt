@@ -66,10 +66,10 @@ import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import com.infinity.MyVoiceApp.core.ui.sectionShape
+import com.infinity.MyVoiceApp.core.ui.voiceLabel
 import com.infinity.MyVoiceApp.core.ui.icons.Cloud
 import com.infinity.MyVoiceApp.core.ui.icons.CloudDownload
 import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
-import com.infinity.MyVoiceApp.domain.model.VoiceLabelKind
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import com.infinity.MyVoiceApp.domain.model.VoiceQuality
 
@@ -175,15 +175,15 @@ fun VoicePickerScreen(
                         VoiceGroupHeader(text = group.languageDisplay)
                     }
                     itemsIndexed(
-                        items = group.rows,
-                        key = { _, row -> row.voice.id },
-                    ) { index, row ->
+                        items = group.voices,
+                        key = { _, voice -> voice.id },
+                    ) { index, voice ->
                         VoiceRow(
-                            row = row,
-                            isSelected = row.voice.id == state.selectedVoiceId,
-                            shape = sectionShape(index, group.rows.size),
+                            voice = voice,
+                            isSelected = voice.id == state.selectedVoiceId,
+                            shape = sectionShape(index, group.voices.size),
                             onClick = {
-                                viewModel.onVoiceSelected(row.voice)
+                                viewModel.onVoiceSelected(voice)
                                 onNavigateBack()
                             },
                         )
@@ -202,9 +202,9 @@ private fun flattenedIndexOf(groups: List<VoiceGroup>, voiceId: String): Int? {
     var index = 0
     for (group in groups) {
         index++ // header
-        val localIndex = group.rows.indexOfFirst { it.voice.id == voiceId }
+        val localIndex = group.voices.indexOfFirst { it.id == voiceId }
         if (localIndex != -1) return index + localIndex
-        index += group.rows.size
+        index += group.voices.size
     }
     return null
 }
@@ -226,16 +226,15 @@ private fun VoiceGroupHeader(text: String) {
 
 @Composable
 private fun VoiceRow(
-    row: VoicePickerRow,
+    voice: VoiceOption,
     isSelected: Boolean,
     shape: RoundedCornerShape,
     onClick: () -> Unit,
 ) {
-    val voice = row.voice
     val colors = LocalMyVoiceColors.current
     val qualityColor = if (voice.quality == VoiceQuality.PREMIUM) colors.orangeMain else colors.blueDark
 
-    val primary = primaryLabelFor(voice, row.ordinal)
+    val primary = voiceLabel(voice)
     val qualityText = stringResource(qualityLabelRes(voice.quality))
     val networkRequiredLabel = stringResource(R.string.voice_network_required)
     val selectedLabel = stringResource(R.string.a11y_voice_selected)
@@ -297,22 +296,6 @@ private fun VoiceRow(
         } else {
             Spacer(Modifier.width(24.dp))
         }
-    }
-}
-
-@Composable
-private fun primaryLabelFor(voice: VoiceOption, ordinal: Int?): String {
-    val base = when (voice.labelKind) {
-        VoiceLabelKind.FEMALE_VOICE -> stringResource(R.string.voice_label_female_voice)
-        VoiceLabelKind.MALE_VOICE -> stringResource(R.string.voice_label_male_voice)
-        VoiceLabelKind.DEFAULT_VOICE -> stringResource(R.string.voice_label_default_voice)
-        VoiceLabelKind.GENERIC_VOICE -> stringResource(R.string.voice_label_generic_voice)
-        VoiceLabelKind.RAW -> voice.displayName
-    }
-    return if (ordinal != null && voice.labelKind != VoiceLabelKind.RAW) {
-        stringResource(R.string.voice_label_indexed, base, ordinal)
-    } else {
-        base
     }
 }
 

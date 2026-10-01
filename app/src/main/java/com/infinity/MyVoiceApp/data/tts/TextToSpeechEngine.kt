@@ -22,12 +22,14 @@ import javax.inject.Singleton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 
 /** Thin wrapper around [TextToSpeech], exposing its callback-based API as Flow state. */
 @Singleton
@@ -47,6 +49,20 @@ class TextToSpeechEngine @Inject constructor(
 
     private val _availableVoices = MutableStateFlow<ImmutableList<VoiceOption>>(persistentListOf())
     val availableVoices: StateFlow<ImmutableList<VoiceOption>> = _availableVoices.asStateFlow()
+
+    private val defaultVoiceId = MutableStateFlow<String?>(null)
+
+    /**
+     * The voice the app speaks with: the user's saved pick, or the engine's default voice for the
+     * system TTS language when nothing is saved (or the saved voice is no longer installed).
+     */
+    val selectedVoice: Flow<VoiceOption?> = combine(
+        settingsRepository.voiceId,
+        availableVoices,
+        defaultVoiceId,
+    ) { savedId, voices, defaultId ->
+        voices.findByBaseId(savedId) ?: voices.findByBaseId(defaultId)
+    }
 
     private val _systemVolumeLevel = MutableStateFlow(currentVolumeLevel())
     val systemVolumeLevel: StateFlow<VolumeLevel> = _systemVolumeLevel.asStateFlow()
@@ -95,6 +111,7 @@ class TextToSpeechEngine @Inject constructor(
         }
         engine.setAudioAttributes(ttsAudioAttributes)
         engine.setOnUtteranceProgressListener(progressListener)
+        defaultVoiceId.value = engine.defaultVoice?.name
         refreshAvailableVoices(engine)
         applyPersistedVoice(engine)
         _isReady.value = true
@@ -112,10 +129,13 @@ class TextToSpeechEngine @Inject constructor(
             .values
             .map { group -> group.firstOrNull { it.isTrulyOffline() } ?: group.first() }
 
-        _availableVoices.value = deduped
-            .map { it.toVoiceOption() }
-            .sortedBy { it.displayName }
-            .toPersistentList()
+        _availableVoices.value = deduped.toVoiceOptions().toPersistentList()
+    }
+
+    // Base-id match: the engine may report the local/network twin of the row we kept above.
+    private fun List<VoiceOption>.findByBaseId(id: String?): VoiceOption? {
+        val baseId = id?.let(::baseVoiceId) ?: return null
+        return find { baseVoiceId(it.id) == baseId }
     }
 
     private fun Voice.isTrulyOffline(): Boolean =

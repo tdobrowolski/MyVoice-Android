@@ -11,6 +11,8 @@ data class VoiceOption(
     val gender: VoiceGender? = null,
     val country: String? = null,
     val labelKind: VoiceLabelKind = VoiceLabelKind.RAW,
+    /** 1-based number shown after the label, when voices of one language would otherwise share it. */
+    val ordinal: Int? = null,
 ) {
     val languageDisplay: String get() = locale.displayName
 }

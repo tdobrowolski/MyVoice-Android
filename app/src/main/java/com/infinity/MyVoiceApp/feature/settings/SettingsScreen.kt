@@ -45,6 +45,7 @@ import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import com.infinity.MyVoiceApp.core.ui.SliderRow
 import com.infinity.MyVoiceApp.core.ui.sectionShape
+import com.infinity.MyVoiceApp.core.ui.voiceLabel
 
 private const val RATE_MIN = 0.0f
 private const val RATE_MAX = 2.0f
@@ -83,9 +84,14 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_section_speech),
                 footer = stringResource(R.string.settings_footer_speech),
             ) {
+                val voice = state.selectedVoice
                 SettingsRow(
                     title = stringResource(R.string.settings_row_speech_voice),
-                    subtitle = state.selectedVoiceLabel ?: stringResource(R.string.settings_default_voice),
+                    subtitle = if (voice != null) {
+                        "${voice.languageDisplay} - ${voiceLabel(voice)}"
+                    } else {
+                        stringResource(R.string.settings_default_voice)
+                    },
                     shape = sectionShape(0, 1),
                     onClick = onOpenVoicePicker,
                 )

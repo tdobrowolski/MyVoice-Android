@@ -8,7 +8,45 @@ import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import com.infinity.MyVoiceApp.domain.model.VoiceQuality
 import java.util.Locale
 
-internal fun Voice.toVoiceOption(): VoiceOption {
+internal fun List<Voice>.toVoiceOptions(): List<VoiceOption> =
+    map { it.toVoiceOption() }
+        .groupBy { it.locale }
+        .values
+        .flatMap { group -> group.sortedBy { it.displayName }.withOrdinals() }
+        .sortedBy { it.displayName }
+
+/**
+ * Assign a 1-based ordinal to voices that read better with one.
+ *
+ * `GENERIC_VOICE` always gets a number — bare "Voice" reads like a placeholder, whereas
+ * "Voice 1" reads like the first variant. The gendered and default kinds only get a number
+ * when two of them collide inside the same language group; a lone "Female voice" or
+ * "Default voice" reads fine on its own. `RAW` labels are already unique per voice, so they
+ * never take an ordinal.
+ */
+private fun List<VoiceOption>.withOrdinals(): List<VoiceOption> {
+    val counts = groupingBy { it.labelKind }.eachCount()
+    val running = mutableMapOf<VoiceLabelKind, Int>()
+    return map { voice ->
+        val kind = voice.labelKind
+        val needsOrdinal = when (kind) {
+            VoiceLabelKind.GENERIC_VOICE -> true
+            VoiceLabelKind.FEMALE_VOICE,
+            VoiceLabelKind.MALE_VOICE,
+            VoiceLabelKind.DEFAULT_VOICE -> (counts[kind] ?: 0) > 1
+            VoiceLabelKind.RAW -> false
+        }
+        if (needsOrdinal) {
+            val next = (running[kind] ?: 0) + 1
+            running[kind] = next
+            voice.copy(ordinal = next)
+        } else {
+            voice
+        }
+    }
+}
+
+private fun Voice.toVoiceOption(): VoiceOption {
     val parsed = parseVoiceName(name)
     val country = locale.country
         .takeUnless { it.isBlank() }
