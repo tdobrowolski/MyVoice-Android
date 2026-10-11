@@ -150,6 +150,18 @@ position 1).
     content that should stay independently readable (an early version of `HelpCard` put this on
     the whole `Card`, which correctly merged the header but also silently hid the expanded body
     text from TalkBack).
+- **Set a lazy list's position with `requestScrollToItem` from a `SideEffect`, not
+  `scrollToItem` from a `LaunchedEffect`.** A `SideEffect` runs after composition but before
+  that frame's layout, so the list's first measure already lands on the target; a launched
+  coroutine resumes only after the list has composed (and then discards) a full screen of rows
+  at the old position. On the voice picker that wasted pass, plus an empty initial `UiState`,
+  dropped frames throughout the enter transition — see `ListPositionEffect` in
+  `VoicePickerScreen.kt`. Relatedly, seed a screen's `stateIn` with a synchronously built
+  initial value when the data is already in memory, instead of an empty placeholder.
+- **Binder calls into the TTS service (`TextToSpeech.getVoices()`) cost tens of ms** — keep them
+  off the main thread (`TextToSpeechEngine.refreshVoices()` runs on `Dispatchers.Default`). Voice
+  re-enumeration is triggered from the process `onResume` in `MyVoiceApplication`, never from a
+  screen's lifecycle: a nav destination reaches `RESUMED` exactly when its enter transition ends.
 - **Long-lived singletons that own a `CoroutineScope` internally** (`SettingsRepository`,
   `TextToSpeechEngine`) — no explicit lifecycle teardown needed, they live for the process
   lifetime as Hilt singletons.

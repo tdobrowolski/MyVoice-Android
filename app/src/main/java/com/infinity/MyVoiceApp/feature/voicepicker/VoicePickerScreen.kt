@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -35,10 +36,12 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -58,8 +60,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
@@ -76,7 +76,8 @@ import com.infinity.MyVoiceApp.domain.model.VoiceQuality
 // Kept together so the sticky-header height, list padding and row spacing stay in sync with
 // the scroll compensation that offsets the selected row out from under the sticky header on
 // initial scroll-to-selected. Sticky headers pin at the viewport top (y=0), while items rest at
-// y=contentPadding.top after scrollToItem — the delta between those is the scroll compensation.
+// y=contentPadding.top after requestScrollToItem — the delta between those is the scroll
+// compensation.
 private val GroupHeaderHeight: Dp = 32.dp
 private val ListVerticalPadding: Dp = 8.dp
 private val RowSpacing: Dp = 2.dp
@@ -96,23 +97,7 @@ fun VoicePickerScreen(
         (GroupHeaderHeight - ListVerticalPadding).roundToPx()
     }
 
-    LaunchedEffect(state.groups, state.selectedVoiceId) {
-        val selectedId = state.selectedVoiceId ?: return@LaunchedEffect
-        val flatIndex = flattenedIndexOf(state.groups, selectedId) ?: return@LaunchedEffect
-        // Negative offset seats the row right beneath the sticky header instead of behind it.
-        listState.scrollToItem(flatIndex, scrollOffset = -stickyHeaderOffsetPx)
-    }
-
-    // Re-enumerate voices whenever the picker resumes, so a voice the user just downloaded from
-    // the system TTS settings shows up as installed instead of network-only.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshVoices()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
+    ListPositionEffect(listState, state, stickyHeaderOffsetPx)
 
     Scaffold(
         topBar = {
@@ -140,7 +125,7 @@ fun VoicePickerScreen(
                 value = query,
                 onValueChange = viewModel::onQueryChanged,
                 singleLine = true,
-                textStyle = MyVoiceType.searchHint,
+                textStyle = MyVoiceType.searchHint.copy(color = colors.black),
                 cursorBrush = SolidColor(colors.orangeMain),
                 interactionSource = searchInteractionSource,
                 modifier = Modifier
@@ -194,6 +179,39 @@ fun VoicePickerScreen(
                     InstallMoreVoicesRow(onClick = { openTtsSettings(context) })
                 }
             }
+        }
+    }
+}
+
+/**
+ * Positions the list whenever its content is replaced: on first display it opens on the selected
+ * voice (waiting for the voices if the engine isn't ready yet), and every search result opens at
+ * its top. A search before the initial scroll happened takes over from it.
+ *
+ * `SideEffect` + `requestScrollToItem`, not `LaunchedEffect` + `scrollToItem`: a side effect runs
+ * after composition but before that frame's layout, so the list's very first measure lands on the
+ * requested item. A launched coroutine only resumes after the list has already composed the rows
+ * at the old position, just to throw them away.
+ */
+@Composable
+private fun ListPositionEffect(
+    listState: LazyListState,
+    state: VoicePickerUiState,
+    stickyHeaderOffsetPx: Int,
+) {
+    var initialScrollPending by rememberSaveable { mutableStateOf(true) }
+    var positionedForQuery by rememberSaveable { mutableStateOf(state.query) }
+    SideEffect {
+        if (state.query != positionedForQuery) {
+            positionedForQuery = state.query
+            initialScrollPending = false
+            listState.requestScrollToItem(0)
+        } else if (initialScrollPending) {
+            val selectedId = state.selectedVoiceId ?: return@SideEffect
+            val flatIndex = flattenedIndexOf(state.groups, selectedId) ?: return@SideEffect
+            // Negative offset seats the row right beneath the sticky header instead of behind it.
+            listState.requestScrollToItem(flatIndex, scrollOffset = -stickyHeaderOffsetPx)
+            initialScrollPending = false
         }
     }
 }

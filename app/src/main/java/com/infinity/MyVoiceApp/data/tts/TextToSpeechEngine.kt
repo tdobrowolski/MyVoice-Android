@@ -22,6 +22,9 @@ import javax.inject.Singleton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +33,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Thin wrapper around [TextToSpeech], exposing its callback-based API as Flow state. */
 @Singleton
@@ -40,6 +46,12 @@ class TextToSpeechEngine @Inject constructor(
 ) {
     private var tts: TextToSpeech? = null
     private var focusRequest: AudioFocusRequest? = null
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Each refresh queries the engine inside the lock, so the last one to publish is also the
+    // last one to have queried — an older snapshot can never overwrite a newer one.
+    private val voiceRefreshMutex = Mutex()
 
     private val _isReady = MutableStateFlow(false)
     val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
@@ -60,9 +72,21 @@ class TextToSpeechEngine @Inject constructor(
         settingsRepository.voiceId,
         availableVoices,
         defaultVoiceId,
-    ) { savedId, voices, defaultId ->
-        voices.findByBaseId(savedId) ?: voices.findByBaseId(defaultId)
-    }
+        ::resolveSelectedVoice,
+    )
+
+    /** Synchronous read of what [selectedVoice] resolves to right now. */
+    fun currentSelectedVoice(): VoiceOption? = resolveSelectedVoice(
+        savedId = settingsRepository.voiceId.value,
+        voices = availableVoices.value,
+        defaultId = defaultVoiceId.value,
+    )
+
+    private fun resolveSelectedVoice(
+        savedId: String?,
+        voices: List<VoiceOption>,
+        defaultId: String?,
+    ): VoiceOption? = voices.findByBaseId(savedId) ?: voices.findByBaseId(defaultId)
 
     private val _systemVolumeLevel = MutableStateFlow(currentVolumeLevel())
     val systemVolumeLevel: StateFlow<VolumeLevel> = _systemVolumeLevel.asStateFlow()
@@ -125,7 +149,9 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     private fun refreshAvailableVoices(engine: TextToSpeech) {
-        val available = engine.voices.orEmpty().filterNot { it.name.isNullOrBlank() }
+        // null means the engine couldn't answer (e.g. its service died), not that no voices are
+        // installed — keep the last known list instead of wiping the picker.
+        val available = engine.voices?.filterNot { it.name.isNullOrBlank() } ?: return
 
         // Google TTS ships the same voice as a `-local` + `-network` pair with the same base id
         // (and some voices show up as an installed variant plus a not-installed one). Collapse
@@ -197,14 +223,17 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     /**
-     * Re-enumerate installed voices from the TTS service. Call this when returning from an
-     * external voice-install flow — the initial snapshot from [onTtsInit] is otherwise held
-     * for the process lifetime.
+     * Re-enumerate installed voices from the TTS service, off the main thread: `getVoices()` is a
+     * binder call into the engine's process and, with mapping, takes tens of milliseconds. Call
+     * this when the user may have installed a voice outside the app — the initial snapshot from
+     * [onTtsInit] is otherwise held for the process lifetime.
      */
     fun refreshVoices() {
         val engine = tts ?: return
         if (!_isReady.value) return
-        refreshAvailableVoices(engine)
+        scope.launch {
+            voiceRefreshMutex.withLock { refreshAvailableVoices(engine) }
+        }
     }
 
     fun currentLanguageTag(): String = tts?.voice?.locale?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()

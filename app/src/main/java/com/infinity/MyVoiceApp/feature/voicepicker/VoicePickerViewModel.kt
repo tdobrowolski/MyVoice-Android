@@ -8,6 +8,7 @@ import com.infinity.MyVoiceApp.domain.model.VoiceOption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -37,7 +39,34 @@ class VoicePickerViewModel @Inject constructor(
         filterQuery,
         ttsEngine.availableVoices,
         ttsEngine.selectedVoice,
-    ) { query, voices, selectedVoice ->
+        ::buildUiState,
+    )
+        .flowOn(Dispatchers.Default)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            // Built synchronously from what the engine already holds, so the first frame shows the
+            // real list. An empty placeholder would cost a whole extra composition mid-transition.
+            initialValue = buildUiState(
+                query = _query.value,
+                voices = ttsEngine.availableVoices.value,
+                selectedVoice = ttsEngine.currentSelectedVoice(),
+            ),
+        )
+
+    fun onQueryChanged(value: String) {
+        _query.value = value
+    }
+
+    fun onVoiceSelected(voice: VoiceOption) {
+        viewModelScope.launch { settingsRepository.setVoiceId(voice.id) }
+    }
+
+    private fun buildUiState(
+        query: String,
+        voices: List<VoiceOption>,
+        selectedVoice: VoiceOption?,
+    ): VoicePickerUiState {
         val filtered = if (query.isBlank()) {
             voices
         } else {
@@ -53,19 +82,7 @@ class VoicePickerViewModel @Inject constructor(
                 VoiceGroup(language, voicesInGroup.sortedBy { it.displayName }.toPersistentList())
             }
             .toPersistentList()
-        VoicePickerUiState(groups = groups, selectedVoiceId = selectedVoice?.id)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VoicePickerUiState())
-
-    fun onQueryChanged(value: String) {
-        _query.value = value
-    }
-
-    fun onVoiceSelected(voice: VoiceOption) {
-        viewModelScope.launch { settingsRepository.setVoiceId(voice.id) }
-    }
-
-    fun refreshVoices() {
-        ttsEngine.refreshVoices()
+        return VoicePickerUiState(groups = groups, selectedVoiceId = selectedVoice?.id, query = query)
     }
 
     private companion object {
