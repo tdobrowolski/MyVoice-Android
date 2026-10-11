@@ -16,7 +16,7 @@ val Poppins = FontFamily(
 )
 
 /**
- * Named text styles pulled straight from the iOS type scale (spec §5.2) that don't map
+ * Named text styles from the app's type scale that don't map
  * cleanly onto a single Material 3 [Typography] slot — e.g. the 144sp Display-screen title,
  * or the button label used only inside [com.infinity.MyVoiceApp.core.ui.ActionButton].
  */

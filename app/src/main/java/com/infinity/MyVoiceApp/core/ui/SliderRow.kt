@@ -25,8 +25,7 @@ private const val SNAP_TOLERANCE = 0.04f
 /**
  * Bipolar slider — the active track fills from the range midpoint (M3 [SliderDefaults.CenteredTrack])
  * when [defaultValue] sits at that midpoint, and releasing within 4% of [defaultValue] snaps and
- * haptic-ticks. Preserves the iOS 1.4.1 slider fix (spec §12): stops the value drifting off a
- * meaningful default by a hair's width.
+ * haptic-ticks, which stops the value drifting off a meaningful default by a hair's width.
  */
 @Composable
 fun SliderRow(

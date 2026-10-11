@@ -2,22 +2,17 @@
 
 MyVoice is a text-to-speech assistive app for people who cannot speak or are losing the ability to
 speak (aphasia, ALS, etc.). Type or pick a saved phrase → tap **Speak** → it's read aloud through
-the system TTS engine. This is a from-scratch Android port of an existing iOS app, built for
-**functional 1:1 parity with idiomatic Android UI** — not a pixel clone.
+the system TTS engine. This is a standalone Android app with idiomatic Material 3 UI; it evolves on
+its own and doesn't track any other platform's implementation.
 
-The Android implementation (all 12 milestones: foundation, data layer, TTS engine, all 5 screens,
-localization, accessibility, packaging) is complete and has been verified end-to-end on a live
-emulator.
+All 5 screens, localization, accessibility and packaging are implemented and verified end-to-end
+on a live emulator.
 
 ## Source of truth
 
-- **`docs/ios-parity-spec.md`** — the exhaustive spec this port was built from (screens, colors,
-  copy, behaviors, bugs to preserve, what to explicitly skip). When in doubt about *intended*
-  behavior, read this first.
-- **`ios-reference/`** — the original iOS source, copied in for reference (gitignored, will be
-  removed once the Android app is stable). Use it only when the spec is ambiguous.
-- This file (`CLAUDE.md`) — *how the Android code is actually built*, plus environment gotchas
-  that cost real time to discover. Update it when you hit a new one.
+- **The code itself** is the source of truth for intended behavior.
+- This file (`CLAUDE.md`) — *how the code is built*, plus environment gotchas that cost real time
+  to discover. Update it when you hit a new one.
 
 ## Tech stack
 
@@ -28,7 +23,7 @@ third-party TTS wrapper.
 
 Deliberately **not** used: RxJava, XML layouts (except the unavoidable splash theme resource),
 LiveData, any networking library (the app is offline-first; the one exception is
-network-backed TTS voices, which are supported and INTERNET-permission-gated — see spec §7/§11).
+network-backed TTS voices, which are supported and gated behind the `INTERNET` permission).
 
 ## Package layout
 
@@ -49,9 +44,9 @@ com.infinity.MyVoiceApp/
 │   └── tts/                     TextToSpeechEngine, VoiceMapper, TtsError
 ├── domain/
 │   ├── model/                   QuickPhrase, VoiceOption, VoiceQuality, VolumeLevel
-│   └── repository/               PhraseRepository (interface + impl — both live here by design,
-│                                 see spec §4; this project doesn't keep a pure domain layer free
-│                                 of Android types)
+│   └── repository/               PhraseRepository (interface + impl — both live here by design;
+│                                 this project doesn't keep a pure domain layer free of Android
+│                                 types)
 └── feature/                     main/, settings/, voicepicker/, display/, help/ — one package
                                   per screen, each with Screen + ViewModel + UiState
 ```
@@ -88,7 +83,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:assembleDebug
    trustworthily reflect what TalkBack actually announces (known tooling gap, not a code issue).
    Trust the semantics API contract (`mergeDescendants`, `clearAndSetSemantics`, `role`) over this
    tool's raw attribute dump. A real TalkBack pass by a human is still the definitive check
-   before shipping (spec §13).
+   before shipping.
 5. **`composeBom` pins `material3` to 1.4.0 stable, which does *not* include `MaterialShapes`**
    (the M3 Expressive shape catalog — `Pill`, `Slanted`, `Boom`, etc.). Those only exist starting
    in `material3:1.5.0-alpha`. `gradle/libs.versions.toml` explicitly overrides the BOM's
@@ -121,9 +116,8 @@ position 1).
   `confirmValueChange`, the box animates off-screen, the ViewModel removes the phrase, and
   `LazyColumn`'s `Modifier.animateItem()` collapses the gap); `StartToEnd` = edit (returns `false`
   so the row snaps back to rest, and the edit callback populates the main text field). This is
-  the pattern in Google's Compose swipe-to-dismiss article and is intentionally more
-  Android-native than the iOS "reveal-and-stay" panel we started from — we don't try to copy iOS
-  1:1 here. Per-row dismiss state is created inside the LazyColumn item, so it's naturally
+  the pattern in Google's Compose swipe-to-dismiss article — prefer it over a custom
+  "reveal-and-stay" action panel. Per-row dismiss state is created inside the LazyColumn item, so it's naturally
   keyed by `phrase.id`, which is what stops the "swiped state jumps to the next row after delete"
   bug an earlier `Column.forEachIndexed` version had.
 - **Compile warning on `rememberSwipeToDismissBoxState.confirmValueChange` is expected.** In
@@ -171,28 +165,21 @@ position 1).
 ## Localization
 
 `values/strings.xml` and `values-pl/strings.xml` must stay in 1:1 key parity. The long help-topic
-bodies were copied **verbatim** from the iOS `Localizable.xcstrings` (both languages) — don't
-paraphrase them, they're already proofread. The `downloadVoice` help topic is the one exception:
-it's an Android-specific rewrite (iOS's version references VoiceOver settings), using
-`AnnotatedString.fromHtml(stringResource(...))` with literal `<b>` tags in the string resource for
-inline bold — this keeps the whole sentence translatable as one natural unit instead of fragmenting
-it into separate bold/non-bold string pieces.
-
-## Explicitly out of scope
-
-Per spec §8 — do not add UI, settings entries, or help topics for any of these:
-
-- **Personal Voice** (iOS 17+, no Android equivalent)
-- **App Audio for Calls** (iOS 18.2+ call-audio injection, no Android equivalent)
-- **Liquid Glass** (iOS 26 visual treatment — use standard Material 3 surfaces)
+bodies are already proofread in both languages — don't paraphrase them. Where a string needs
+inline bold (e.g. the `downloadVoice` help topic), use
+`AnnotatedString.fromHtml(stringResource(...))` with literal `<b>` tags in the string resource —
+this keeps the whole sentence translatable as one natural unit instead of fragmenting it into
+separate bold/non-bold string pieces.
 
 ## Known gaps / good next steps
 
 - **No automated tests yet.** Room DAO and `SettingsRepository` are straightforward to unit-test
   (in-memory Room DB, temp-file DataStore) but this hasn't been done — everything so far was
   verified manually on-device per milestone.
-- **A full manual TalkBack pass** (spec §13) hasn't been done by a human yet; the accessibility
+- **A full manual TalkBack pass** hasn't been done by a human yet; the accessibility
   work in this codebase was verified via semantics API correctness + `uiautomator dump` spot
   checks, which is a good first pass but not a substitute for actually listening to TalkBack.
 - **Play Store packaging** (screenshots, listing copy, privacy policy, data-safety form covering
-  the network-voice case) is not started — see spec §14 step 14 and §17.
+  the network-voice case) is not started. First release is `versionName = "1.0.0"`; target the
+  Play Store's Accessibility (or Communication) category, and consider an internal-testing track
+  before production.
