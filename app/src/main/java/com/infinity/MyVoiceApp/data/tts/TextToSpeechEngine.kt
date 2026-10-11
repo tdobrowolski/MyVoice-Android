@@ -76,20 +76,27 @@ class TextToSpeechEngine @Inject constructor(
         }
     }
 
+    // Progress callbacks arrive on a binder thread while start()/stop() run on main; the lock keeps
+    // "which utterance is current" and [isSpeaking] changing together. Callbacks for any other id
+    // are stale (flushed or explicitly stopped) and must not touch the current state.
+    private val utteranceLock = Any()
+    private var currentUtteranceId: String? = null
+
     private val progressListener = object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String) {
-            _isSpeaking.value = true
-        }
+        // isSpeaking already flipped in start(): waiting for this callback left a window where a
+        // Stop tap had no state transition to undo, and the UI stayed stuck on "Stop".
+        override fun onStart(utteranceId: String) = Unit
 
         override fun onDone(utteranceId: String) {
-            _isSpeaking.value = false
-            abandonAudioFocus()
+            finishUtterance(utteranceId)
+        }
+
+        override fun onStop(utteranceId: String, interrupted: Boolean) {
+            finishUtterance(utteranceId)
         }
 
         override fun onError(utteranceId: String, errorCode: Int) {
-            _isSpeaking.value = false
-            abandonAudioFocus()
-            _errors.tryEmit(ttsErrorFromCode(errorCode))
+            if (finishUtterance(utteranceId)) _errors.tryEmit(ttsErrorFromCode(errorCode))
         }
 
         @Deprecated("Deprecated in Java", ReplaceWith("onError(utteranceId, -1)"))
@@ -147,9 +154,10 @@ class TextToSpeechEngine @Inject constructor(
         engine.voices?.find { it.name == savedVoiceId }?.let(engine::setVoice)
     }
 
-    fun start(text: String) {
-        val engine = tts ?: return
-        if (!_isReady.value || text.isBlank()) return
+    /** Returns whether the utterance was accepted; [isSpeaking] is `true` from this call onward. */
+    fun start(text: String): Boolean {
+        val engine = tts ?: return false
+        if (!_isReady.value || text.isBlank()) return false
 
         engine.setSpeechRate(settingsRepository.rate.value)
         engine.setPitch(settingsRepository.pitch.value)
@@ -157,14 +165,31 @@ class TextToSpeechEngine @Inject constructor(
             engine.voices?.find { it.name == id }?.let(engine::setVoice)
         }
 
-        requestAudioFocus()
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+        val utteranceId = UUID.randomUUID().toString()
+        synchronized(utteranceLock) {
+            currentUtteranceId = utteranceId
+            _isSpeaking.value = true
+            requestAudioFocus()
+        }
+        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) != TextToSpeech.SUCCESS) {
+            finishUtterance(utteranceId)
+            return false
+        }
+        return true
     }
 
     fun stop() {
+        currentUtteranceId?.let(::finishUtterance)
         tts?.stop()
+    }
+
+    /** Returns `false` (and changes nothing) when [utteranceId] is no longer the current one. */
+    private fun finishUtterance(utteranceId: String): Boolean = synchronized(utteranceLock) {
+        if (utteranceId != currentUtteranceId) return false
+        currentUtteranceId = null
         _isSpeaking.value = false
         abandonAudioFocus()
+        true
     }
 
     fun setVoice(voice: VoiceOption) {

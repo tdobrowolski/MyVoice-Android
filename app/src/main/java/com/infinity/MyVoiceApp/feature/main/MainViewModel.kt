@@ -29,24 +29,24 @@ class MainViewModel @Inject constructor(
     private val events = Channel<MainEvent>(Channel.BUFFERED)
     val eventFlow: Flow<MainEvent> = events.receiveAsFlow()
 
+    // The engine's isSpeaking is the single source of truth; speakingTarget only records *what* was
+    // last started, so a stale target can never keep the UI in the "speaking" state on its own.
     val uiState: StateFlow<MainUiState> = combine(
         currentText,
         speakingTarget,
+        ttsEngine.isSpeaking,
         phraseRepository.observePhrases(),
         ttsEngine.systemVolumeLevel,
-    ) { text, target, phrases, volume ->
+    ) { text, target, speaking, phrases, volume ->
         MainUiState(
             currentText = text,
-            speakingTarget = target,
+            speakingTarget = target.takeIf { speaking },
             phrases = phrases,
             systemVolumeLevel = volume,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainUiState())
 
     init {
-        viewModelScope.launch {
-            ttsEngine.isSpeaking.collect { speaking -> if (!speaking) speakingTarget.value = null }
-        }
         viewModelScope.launch {
             ttsEngine.errors.collect { error -> events.trySend(MainEvent.SpeechError(error)) }
         }
@@ -64,11 +64,7 @@ class MainViewModel @Inject constructor(
                 events.trySend(MainEvent.SpeakToggled)
             }
             state.currentText.isBlank() -> events.trySend(MainEvent.EmptyTextRejected)
-            else -> {
-                speakingTarget.value = SpeakingTarget.MainInput
-                ttsEngine.start(state.currentText)
-                events.trySend(MainEvent.SpeakToggled)
-            }
+            else -> startSpeaking(state.currentText, SpeakingTarget.MainInput)
         }
     }
 
@@ -96,9 +92,12 @@ class MainViewModel @Inject constructor(
 
     fun onPhraseTapped(phrase: QuickPhrase) {
         if (uiState.value.isSpeaking) return
-        speakingTarget.value = SpeakingTarget.Phrase(phrase.id)
-        ttsEngine.start(phrase.text)
-        events.trySend(MainEvent.SpeakToggled)
+        startSpeaking(phrase.text, SpeakingTarget.Phrase(phrase.id))
+    }
+
+    private fun startSpeaking(text: String, target: SpeakingTarget) {
+        speakingTarget.value = target
+        if (ttsEngine.start(text)) events.trySend(MainEvent.SpeakToggled)
     }
 
     fun onPhraseEdit(phrase: QuickPhrase) {
