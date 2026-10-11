@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.speech.tts.UtteranceProgressListener
@@ -36,6 +37,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+
+private const val TAG = "TextToSpeechEngine"
+
+// TextToSpeech rejects values <= 0 (returns ERROR and keeps the previous value), but the
+// Settings sliders reach 0. Floors match the minimums of Android's own TTS settings screen.
+private const val MIN_SPEECH_RATE = 0.1f
+private const val MIN_PITCH = 0.25f
 
 /** Thin wrapper around [TextToSpeech], exposing its callback-based API as Flow state. */
 @Singleton
@@ -185,8 +193,14 @@ class TextToSpeechEngine @Inject constructor(
         val engine = tts ?: return false
         if (!_isReady.value || text.isBlank()) return false
 
-        engine.setSpeechRate(settingsRepository.rate.value)
-        engine.setPitch(settingsRepository.pitch.value)
+        val rate = settingsRepository.rate.value.coerceAtLeast(MIN_SPEECH_RATE)
+        if (engine.setSpeechRate(rate) != TextToSpeech.SUCCESS) {
+            Log.w(TAG, "Engine rejected speech rate $rate")
+        }
+        val pitch = settingsRepository.pitch.value.coerceAtLeast(MIN_PITCH)
+        if (engine.setPitch(pitch) != TextToSpeech.SUCCESS) {
+            Log.w(TAG, "Engine rejected pitch $pitch")
+        }
         settingsRepository.voiceId.value?.let { id ->
             engine.voices?.find { it.name == id }?.let(engine::setVoice)
         }
