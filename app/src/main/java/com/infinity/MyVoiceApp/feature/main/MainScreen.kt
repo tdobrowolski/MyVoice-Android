@@ -72,6 +72,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -152,7 +153,6 @@ fun MainScreen(
             .fillMaxSize()
             .background(colors.background),
     ) {
-        ActionButtonsAnchoredOverlay(bottomY = { actionButtonsCenterY })
         Scaffold(
             containerColor = Color.Transparent,
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -186,6 +186,10 @@ fun MainScreen(
                 )
             },
         ) { innerPadding ->
+            ActionButtonsAnchoredOverlay(
+                bottomY = { actionButtonsCenterY },
+                minHeight = innerPadding.calculateTopPadding() + MainBackgroundFadeHeight,
+            )
             MainContentList(
                 state = state,
                 onTextChanged = viewModel::onTextChanged,
@@ -207,10 +211,13 @@ fun MainScreen(
     }
 }
 
-/** Reads [bottomY] in its own scope so scrolling recomposes only the overlay, not the whole screen. */
+/**
+ * Reads [bottomY] in its own scope so scrolling recomposes only the overlay, not the whole screen.
+ * [minHeight] keeps the top bar's backdrop and its fade intact once the buttons scroll under it.
+ */
 @Composable
-private fun ActionButtonsAnchoredOverlay(bottomY: () -> Float) {
-    val height = with(LocalDensity.current) { bottomY().toDp() }
+private fun ActionButtonsAnchoredOverlay(bottomY: () -> Float, minHeight: Dp) {
+    val height = maxOf(with(LocalDensity.current) { bottomY().toDp() }, minHeight)
     MainBackgroundOverlay(
         modifier = Modifier
             .fillMaxWidth()
