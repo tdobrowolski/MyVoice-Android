@@ -32,7 +32,7 @@
     <string name="a11y_tap_enter_phrase">Naciśnij aby wprowadzić tekst.</string>
     <string name="a11y_tap_say_loud">Naciśnij aby wypowiedzieć tekst na głos.</string>
 
-    <string name="tts_error_network">Ten głos wymaga połączenia z internetem — sprawdź połączenie.</string>
+    <string name="tts_error_network">Ten głos wymaga połączenia z internetem - sprawdź połączenie.</string>
     <string name="tts_error_generic">Nie udało się wypowiedzieć tej frazy. Spróbuj ponownie.</string>
 
 
@@ -88,7 +88,7 @@
     <string name="help_topic_change_voice_body">Aby zmienić głos odpowiedzialny za wypowiadanie fraz, przejdź do widoku Ustawienia. Wybierz Ustawienia mowy. Zobaczysz nowy widok z listą wszystkich dostępnych głosów na twoim urządzeniu. Każdy głos ma swoje właściwości wraz z obsługiwanym językiem. Niektóre głosy mają dostępną rozszerzoną jakość - oznacza to, że frazy będą wypowiadane w sposób bardziej naturalny i z lepszą dykcją.</string>
 
     <string name="help_topic_download_voice_title">Jak pobrać więcej głosów?</string>
-    <string name="help_topic_download_voice_body">Otwórz systemową aplikację &lt;b&gt;Ustawienia&lt;/b&gt; i wyszukaj opcję &lt;b&gt;Zamiana tekstu na mowę&lt;/b&gt;. Otwórz ustawienia preferowanego silnika i wybierz &lt;b&gt;Pobierz dane głosowe&lt;/b&gt;, a następnie wybierz interesujący cię język. Wróć do aplikacji MyVoice — nowy głos pojawi się na ekranie wyboru głosu.</string>
+    <string name="help_topic_download_voice_body">Otwórz systemową aplikację &lt;b&gt;Ustawienia&lt;/b&gt; i wyszukaj opcję &lt;b&gt;Zamiana tekstu na mowę&lt;/b&gt;. Otwórz ustawienia preferowanego mechanizmu i wybierz &lt;b&gt;Zainstaluj dane głosowe&lt;/b&gt;, a następnie wybierz interesujący cię język. Wróć do aplikacji MyVoice - nowy głos pojawi się na ekranie wyboru głosu.</string>
 
     <string name="help_topic_quick_access_title">Czym jest Szybki dostęp?</string>
     <string name="help_topic_quick_access_body">Lista Szybkiego dostępu pozwala na błyskawiczne wybranie zapisanego tekstu, dzięki czemu nie musisz wpisywać często używanych zwrotów za każdym razem, gdy chcesz je wypowiedzieć. Wpisz frazę w pole tekstowe i naciśnij „Zapisz\". Tekst pojawi się w sekcji Szybkiego dostępu. Aby wypowiedzieć zapisany tekst na głos, po prostu go dotknij. Aby go usunąć, przesuń tekst w lewą stronę.</string>
