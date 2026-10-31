@@ -19,7 +19,7 @@
     <string name="main_quick_access">Szybki dostęp</string>
     <string name="main_no_phrases_title">Nie masz zapisanych fraz!</string>
     <string name="main_no_phrases_subtitle">Dodaj swoją pierwszą frazę \nprzyciskiem „Zapisz\"</string>
-    <string name="main_tip_select_text">Porada: Wybierz frazę aby ją wypowiedzieć.</string>
+    <string name="main_tip_select_text">Porada: Wybierz frazę, aby ją wypowiedzieć.</string>
 
     <string name="action_speak">Powiedz</string>
     <string name="action_stop">Stop</string>
