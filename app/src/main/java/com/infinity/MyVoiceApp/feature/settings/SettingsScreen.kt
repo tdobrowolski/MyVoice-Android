@@ -252,7 +252,12 @@ private fun openPlayStore(context: Context, onFailure: () -> Unit) {
 }
 
 private fun sendFeedback(context: Context, versionName: String, onFailure: () -> Unit) {
-    val subject = context.getString(R.string.feedback_subject, versionName, Build.VERSION.RELEASE)
+    val subject = context.getString(
+        R.string.feedback_subject,
+        versionName,
+        deviceName(),
+        Build.VERSION.RELEASE,
+    )
     val intent = Intent(Intent.ACTION_SENDTO).apply {
         data = Uri.parse("mailto:")
         putExtra(Intent.EXTRA_EMAIL, arrayOf("infinity.tobiasz.dobrowolski@gmail.com"))
@@ -263,4 +268,12 @@ private fun sendFeedback(context: Context, versionName: String, onFailure: () ->
     } catch (_: ActivityNotFoundException) {
         onFailure()
     }
+}
+
+// Some vendors (e.g. Google: "Pixel 8") already prefix the model with the brand, others
+// (e.g. Samsung: "SM-S918B") don't — avoid "Google Google Pixel 8" in the former case.
+private fun deviceName(): String {
+    val manufacturer = Build.MANUFACTURER.replaceFirstChar { it.titlecase() }
+    val model = Build.MODEL
+    return if (model.startsWith(manufacturer, ignoreCase = true)) model else "$manufacturer $model"
 }
