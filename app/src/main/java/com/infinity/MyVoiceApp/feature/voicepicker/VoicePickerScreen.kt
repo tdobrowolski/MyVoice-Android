@@ -1,10 +1,5 @@
 package com.infinity.MyVoiceApp.feature.voicepicker
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
-import android.speech.tts.TextToSpeech
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -65,6 +60,7 @@ import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
 import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
+import com.infinity.MyVoiceApp.core.ui.openTtsSettings
 import com.infinity.MyVoiceApp.core.ui.sectionShape
 import com.infinity.MyVoiceApp.core.ui.voiceLabel
 import com.infinity.MyVoiceApp.core.ui.icons.Cloud
@@ -343,30 +339,6 @@ private fun InstallMoreVoicesRow(onClick: () -> Unit) {
             style = MyVoiceType.subheadline,
             color = colors.orangeMain,
         )
-    }
-}
-
-/**
- * Try engine-specific "install TTS data" intent first (Google TTS handles this and jumps
- * straight to the voice download flow), then fall back to the system TTS settings screen,
- * then the generic Settings root. Wrapped so a missing activity can't crash the picker.
- */
-private fun openTtsSettings(context: Context) {
-    val candidates = listOf(
-        Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
-        Intent("com.android.settings.TTS_SETTINGS"),
-        Intent(Settings.ACTION_SETTINGS),
-    )
-    for (intent in candidates) {
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            if (intent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(intent)
-                return
-            }
-        } catch (_: ActivityNotFoundException) {
-            // Try the next candidate.
-        }
     }
 }
 

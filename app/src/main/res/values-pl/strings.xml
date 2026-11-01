@@ -34,6 +34,9 @@
 
     <string name="tts_error_network">Ten głos wymaga połączenia z internetem - sprawdź połączenie.</string>
     <string name="tts_error_generic">Nie udało się wypowiedzieć tej frazy. Spróbuj ponownie.</string>
+    <string name="tts_error_not_installed">Ten głos nie jest jeszcze pobrany.</string>
+    <string name="tts_error_action_download">Pobierz</string>
+    <string name="tts_error_unavailable">Syntezator mowy nie jest jeszcze gotowy. Spróbuj ponownie za chwilę.</string>
 
 
     <string name="action_ok">OK</string>

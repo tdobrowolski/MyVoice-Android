@@ -34,6 +34,9 @@
 
     <string name="tts_error_network">Voice requires internet - check connection.</string>
     <string name="tts_error_generic">Couldn\'t speak that phrase. Please try again.</string>
+    <string name="tts_error_not_installed">This voice isn\'t downloaded yet.</string>
+    <string name="tts_error_action_download">Download</string>
+    <string name="tts_error_unavailable">Speech isn\'t ready yet. Try again in a moment.</string>
 
 
     <string name="action_ok">OK</string>

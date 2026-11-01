@@ -152,10 +152,22 @@ position 1).
   dropped frames throughout the enter transition — see `ListPositionEffect` in
   `VoicePickerScreen.kt`. Relatedly, seed a screen's `stateIn` with a synchronously built
   initial value when the data is already in memory, instead of an empty placeholder.
-- **Binder calls into the TTS service (`TextToSpeech.getVoices()`) cost tens of ms** — keep them
-  off the main thread (`TextToSpeechEngine.refreshVoices()` runs on `Dispatchers.Default`). Voice
-  re-enumeration is triggered from the process `onResume` in `MyVoiceApplication`, never from a
-  screen's lifecycle: a nav destination reaches `RESUMED` exactly when its enter transition ends.
+- **Binder calls into the TTS service (`getVoices()`, `getDefaultVoice()`) cost tens of ms** —
+  keep them off the main thread (`TextToSpeechEngine.refresh()` runs on `Dispatchers.Default`).
+  Voice re-enumeration is triggered from the process `onResume` in `MyVoiceApplication`, never
+  from a screen's lifecycle: a nav destination reaches `RESUMED` exactly when its enter
+  transition ends.
+- **Voice selection — the selected voice is always the one that speaks.** `selectedVoice` = the
+  saved pick if it's still listed, else the automatic choice (`pickAutomaticVoice` in
+  `data/tts/VoiceSelection.kt`): the engine's default voice if it works offline, otherwise the
+  best voice ranked offline-first, then device language. The automatic choice is never persisted
+  (it follows the system until the user picks) and is recomputed on every refresh, because
+  `getDefaultVoice()` returns `null` whenever the system TTS language has no installed data — the
+  original "Default, nothing checked, Speak errors" bug on Samsung. `start()` calls `setVoice` with
+  the resolved voice on *every* utterance: the `TextToSpeech` client otherwise keeps the voice it
+  picked at connect time without checking it's installed. Compare voice locales by ISO-3 code —
+  Samsung reports `rus_RUS`-style locales. `onInit` fires only once per `TextToSpeech` instance,
+  so a failed connection is retried by creating a new one (`reconnectIfFailed()`).
 - **Long-lived singletons that own a `CoroutineScope` internally** (`SettingsRepository`,
   `TextToSpeechEngine`) — no explicit lifecycle teardown needed, they live for the process
   lifetime as Hilt singletons.

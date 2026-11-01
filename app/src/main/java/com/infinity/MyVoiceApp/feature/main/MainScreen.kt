@@ -41,8 +41,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -64,6 +66,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -86,6 +89,7 @@ import com.infinity.MyVoiceApp.core.ui.ActionButton
 import com.infinity.MyVoiceApp.core.ui.ActionButtonTone
 import com.infinity.MyVoiceApp.core.ui.ActionButtonType
 import com.infinity.MyVoiceApp.core.ui.SwipeablePhraseItem
+import com.infinity.MyVoiceApp.core.ui.openTtsSettings
 import com.infinity.MyVoiceApp.core.ui.icons.AddComment
 import com.infinity.MyVoiceApp.core.ui.icons.ExpandContent
 import com.infinity.MyVoiceApp.core.ui.icons.MyVoiceIcons
@@ -93,6 +97,7 @@ import com.infinity.MyVoiceApp.core.ui.icons.Settings
 import com.infinity.MyVoiceApp.data.tts.TtsError
 import com.infinity.MyVoiceApp.domain.model.QuickPhrase
 import com.infinity.MyVoiceApp.domain.model.VolumeLevel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,8 +111,12 @@ fun MainScreen(
     val colors = LocalMyVoiceColors.current
     val haptics = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     val networkErrorMessage = stringResource(R.string.tts_error_network)
+    val notInstalledErrorMessage = stringResource(R.string.tts_error_not_installed)
+    val unavailableErrorMessage = stringResource(R.string.tts_error_unavailable)
     val genericErrorMessage = stringResource(R.string.tts_error_generic)
+    val downloadActionLabel = stringResource(R.string.tts_error_action_download)
     val placeholderColor = remember { Animatable(colors.blueDark) }
     var actionButtonsCenterY by remember { mutableFloatStateOf(0f) }
 
@@ -140,9 +149,20 @@ fun MainScreen(
                     onOpenDisplay(event.text)
                 }
 
-                is MainEvent.SpeechError -> {
-                    val message = if (event.error == TtsError.NETWORK) networkErrorMessage else genericErrorMessage
-                    snackbarHostState.showSnackbar(message)
+                // Launched: showSnackbar suspends until dismissed, which would hold up later events.
+                is MainEvent.SpeechError -> launch {
+                    val message = when (event.error) {
+                        TtsError.NETWORK -> networkErrorMessage
+                        TtsError.NOT_INSTALLED -> notInstalledErrorMessage
+                        TtsError.ENGINE_UNAVAILABLE -> unavailableErrorMessage
+                        TtsError.SYNTHESIS, TtsError.OTHER -> genericErrorMessage
+                    }
+                    val result = snackbarHostState.showSnackbar(
+                        message = message,
+                        actionLabel = downloadActionLabel.takeIf { event.error == TtsError.NOT_INSTALLED },
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) openTtsSettings(context)
                 }
             }
         }
