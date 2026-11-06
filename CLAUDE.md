@@ -92,6 +92,14 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:assembleDebug
    `RoundedPolygon.toShape()` is itself `@Composable` (it `remember`s the generated path), so it
    can't be assigned to a top-level `val`; resolve it inside a composable function instead (see
    `ActionButtonType.badgeShape()` in `core/ui/ActionButton.kt`).
+6. **Never judge scroll smoothness on a debug build.** On a Pixel 4a the Main list stutters in a
+   debuggable build (~2.5% janky frames, UI-thread stalls) but drops zero frames in a
+   non-debuggable release build with the same swipes. To measure: temporarily give `release`
+   `signingConfig = signingConfigs.getByName("debug")` (don't commit), install, then
+   `adb shell cmd package compile -m speed-profile -f com.infinity.MyVoiceApp`, then
+   `dumpsys gfxinfo <pkg> reset` → `input swipe` → `dumpsys gfxinfo <pkg>`. Keep swipes inside
+   the list: swipes that hit its ends measure the Android 12+ stretch overscroll (which renders the
+   whole list into an offscreen layer and is GPU-bound), not list scrolling.
 
 ### Manual on-device verification
 

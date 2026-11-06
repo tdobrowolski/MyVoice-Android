@@ -294,6 +294,8 @@ private fun MainContentList(
             Spacer(Modifier.height(8.dp))
         }
 
+        if (phrases == null) return@LazyColumn
+
         if (phrases.isEmpty()) {
             item(key = "empty_state") {
                 EmptyQuickAccessState(modifier = Modifier.animateItem())
