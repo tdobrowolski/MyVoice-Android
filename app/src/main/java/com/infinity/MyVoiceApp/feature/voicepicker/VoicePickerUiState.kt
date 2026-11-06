@@ -10,7 +10,8 @@ data class VoiceGroup(
 )
 
 data class VoicePickerUiState(
-    val query: String = "",
     val groups: ImmutableList<VoiceGroup> = persistentListOf(),
     val selectedVoiceId: String? = null,
+    /** The search query [groups] were filtered by — lags the text field by the debounce. */
+    val query: String = "",
 )

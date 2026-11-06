@@ -28,13 +28,9 @@ class SettingsViewModel @Inject constructor(
     val uiState: StateFlow<SettingsUiState> = combine(
         settingsRepository.rate,
         settingsRepository.pitch,
-        settingsRepository.voiceId,
-        ttsEngine.availableVoices,
-    ) { rate, pitch, voiceId, voices ->
-        val selectedVoiceLabel = voiceId
-            ?.let { id -> voices.find { it.id == id } }
-            ?.let { "${it.languageDisplay} - ${it.displayName}" }
-        SettingsUiState(rate = rate, pitch = pitch, selectedVoiceLabel = selectedVoiceLabel, versionName = versionName)
+        ttsEngine.selectedVoice,
+    ) { rate, pitch, selectedVoice ->
+        SettingsUiState(rate = rate, pitch = pitch, selectedVoice = selectedVoice, versionName = versionName)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5_000),

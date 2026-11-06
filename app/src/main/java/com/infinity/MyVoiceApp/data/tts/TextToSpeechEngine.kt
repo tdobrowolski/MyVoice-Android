@@ -8,7 +8,9 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.util.Log
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.speech.tts.UtteranceProgressListener
 import com.infinity.MyVoiceApp.data.prefs.SettingsRepository
 import com.infinity.MyVoiceApp.domain.model.VoiceOption
@@ -21,12 +23,27 @@ import javax.inject.Singleton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+private const val TAG = "TextToSpeechEngine"
+
+// TextToSpeech rejects values <= 0 (returns ERROR and keeps the previous value), but the
+// Settings sliders reach 0. Floors match the minimums of Android's own TTS settings screen.
+private const val MIN_SPEECH_RATE = 0.1f
+private const val MIN_PITCH = 0.25f
 
 /** Thin wrapper around [TextToSpeech], exposing its callback-based API as Flow state. */
 @Singleton
@@ -38,14 +55,54 @@ class TextToSpeechEngine @Inject constructor(
     private var tts: TextToSpeech? = null
     private var focusRequest: AudioFocusRequest? = null
 
-    private val _isReady = MutableStateFlow(false)
-    val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // Each refresh queries the engine inside the lock, so the last one to publish is also the
+    // last one to have queried — an older snapshot can never overwrite a newer one.
+    private val voiceRefreshMutex = Mutex()
+
+    // Set on main (connect, init callback) and by the first voice load on [scope]. READY means
+    // connected AND the first voice list is loaded.
+    @Volatile
+    private var state = EngineState.CONNECTING
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
 
     private val _availableVoices = MutableStateFlow<ImmutableList<VoiceOption>>(persistentListOf())
     val availableVoices: StateFlow<ImmutableList<VoiceOption>> = _availableVoices.asStateFlow()
+
+    // The engine's own objects behind [availableVoices], by name, so start() can apply a voice
+    // without another getVoices() binder call.
+    @Volatile
+    private var platformVoices: Map<String, Voice> = emptyMap()
+
+    private val automaticVoice = MutableStateFlow<VoiceOption?>(null)
+
+    /**
+     * The voice the app speaks with: the user's saved pick, or the automatic choice
+     * ([pickAutomaticVoice]) when nothing is saved or the saved voice is no longer installed.
+     * [start] applies exactly this voice, so what the screens show is what speaks.
+     */
+    val selectedVoice: Flow<VoiceOption?> = combine(
+        settingsRepository.voiceId,
+        availableVoices,
+        automaticVoice,
+        ::resolveSelectedVoice,
+    )
+
+    /** Synchronous read of what [selectedVoice] resolves to right now. */
+    fun currentSelectedVoice(): VoiceOption? = resolveSelectedVoice(
+        savedId = settingsRepository.voiceId.value,
+        voices = availableVoices.value,
+        automatic = automaticVoice.value,
+    )
+
+    private fun resolveSelectedVoice(
+        savedId: String?,
+        voices: List<VoiceOption>,
+        automatic: VoiceOption?,
+    ): VoiceOption? = voices.findByBaseId(savedId) ?: automatic
 
     private val _systemVolumeLevel = MutableStateFlow(currentVolumeLevel())
     val systemVolumeLevel: StateFlow<VolumeLevel> = _systemVolumeLevel.asStateFlow()
@@ -59,20 +116,27 @@ class TextToSpeechEngine @Inject constructor(
         }
     }
 
+    // Progress callbacks arrive on a binder thread while start()/stop() run on main; the lock keeps
+    // "which utterance is current" and [isSpeaking] changing together. Callbacks for any other id
+    // are stale (flushed or explicitly stopped) and must not touch the current state.
+    private val utteranceLock = Any()
+    private var currentUtteranceId: String? = null
+
     private val progressListener = object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String) {
-            _isSpeaking.value = true
-        }
+        // isSpeaking already flipped in start(): waiting for this callback left a window where a
+        // Stop tap had no state transition to undo, and the UI stayed stuck on "Stop".
+        override fun onStart(utteranceId: String) = Unit
 
         override fun onDone(utteranceId: String) {
-            _isSpeaking.value = false
-            abandonAudioFocus()
+            finishUtterance(utteranceId)
+        }
+
+        override fun onStop(utteranceId: String, interrupted: Boolean) {
+            finishUtterance(utteranceId)
         }
 
         override fun onError(utteranceId: String, errorCode: Int) {
-            _isSpeaking.value = false
-            abandonAudioFocus()
-            _errors.tryEmit(ttsErrorFromCode(errorCode))
+            if (finishUtterance(utteranceId)) _errors.tryEmit(ttsErrorFromCode(errorCode))
         }
 
         @Deprecated("Deprecated in Java", ReplaceWith("onError(utteranceId, -1)"))
@@ -82,61 +146,146 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     init {
-        tts = TextToSpeech(context, ::onTtsInit)
+        connect()
         context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver)
     }
 
+    private fun connect() {
+        state = EngineState.CONNECTING
+        tts = TextToSpeech(context, ::onTtsInit)
+    }
+
+    // TextToSpeech calls onInit once per instance, so a failed connection never recovers by itself.
+    private fun reconnectIfFailed() {
+        if (state != EngineState.FAILED) return
+        tts?.shutdown()
+        connect()
+    }
+
     private fun onTtsInit(status: Int) {
+        // With no engine installed this runs inside the TextToSpeech constructor, before [tts] is
+        // assigned — so it only records the failure and never touches [tts].
         val engine = tts
         if (status != TextToSpeech.SUCCESS || engine == null) {
-            _isReady.value = false
+            state = EngineState.FAILED
             return
         }
         engine.setAudioAttributes(ttsAudioAttributes)
         engine.setOnUtteranceProgressListener(progressListener)
-        refreshAvailableVoices(engine)
-        applyPersistedVoice(engine)
-        _isReady.value = true
+        scope.launch {
+            voiceRefreshMutex.withLock { refreshAvailableVoices(engine) }
+            state = EngineState.READY
+        }
     }
 
     private fun refreshAvailableVoices(engine: TextToSpeech) {
-        _availableVoices.value = engine.voices.orEmpty()
-            .filterNot { it.name.isNullOrBlank() }
-            .map { it.toVoiceOption() }
-            .sortedBy { it.displayName }
-            .toPersistentList()
+        // null means the engine couldn't answer (e.g. its service died), not that no voices are
+        // installed — keep the last known list instead of wiping the picker.
+        val available = engine.voices?.filterNot { it.name.isNullOrBlank() } ?: return
+
+        // Google TTS ships the same voice as a `-local` + `-network` pair with the same base id
+        // (and some voices show up as an installed variant plus a not-installed one). Collapse
+        // each base id to a single row, preferring the variant that works offline: no network
+        // requirement AND the voice data is present on device.
+        val deduped = available
+            .groupBy { baseVoiceId(it.name) }
+            .values
+            .map { group -> group.firstOrNull { it.isTrulyOffline() } ?: group.first() }
+
+        val options = deduped.toVoiceOptions().toPersistentList()
+        // Re-read on every refresh, not once: the default changes when the user downloads its
+        // language data or switches the system TTS language, and the device language can change too.
+        val automatic = options.pickAutomaticVoice(engine.defaultVoice?.name, Locale.getDefault())
+        platformVoices = deduped.associateBy { it.name }
+        _availableVoices.value = options
+        automaticVoice.value = automatic
     }
 
-    private fun applyPersistedVoice(engine: TextToSpeech) {
-        val savedVoiceId = settingsRepository.voiceId.value ?: return
-        engine.voices?.find { it.name == savedVoiceId }?.let(engine::setVoice)
-    }
+    private fun Voice.isTrulyOffline(): Boolean =
+        !isNetworkConnectionRequired &&
+            !features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
 
-    fun start(text: String) {
-        val engine = tts ?: return
-        if (!_isReady.value || text.isBlank()) return
+    /**
+     * Returns whether the utterance was accepted; [isSpeaking] is `true` from this call onward.
+     * Every rejection other than blank text is also reported on [errors].
+     */
+    fun start(text: String): Boolean {
+        if (text.isBlank()) return false
+        val engine = tts
+        if (state != EngineState.READY || engine == null) {
+            reconnectIfFailed()
+            _errors.tryEmit(TtsError.ENGINE_UNAVAILABLE)
+            return false
+        }
+        // No voices means the engine couldn't list them last time (e.g. its service was
+        // restarting): speak with the engine's own default now, and retry the list for next time.
+        if (_availableVoices.value.isEmpty()) refresh()
 
-        engine.setSpeechRate(settingsRepository.rate.value)
-        engine.setPitch(settingsRepository.pitch.value)
-        settingsRepository.voiceId.value?.let { id ->
-            engine.voices?.find { it.name == id }?.let(engine::setVoice)
+        val rate = settingsRepository.rate.value.coerceAtLeast(MIN_SPEECH_RATE)
+        if (engine.setSpeechRate(rate) != TextToSpeech.SUCCESS) {
+            Log.w(TAG, "Engine rejected speech rate $rate")
+        }
+        val pitch = settingsRepository.pitch.value.coerceAtLeast(MIN_PITCH)
+        if (engine.setPitch(pitch) != TextToSpeech.SUCCESS) {
+            Log.w(TAG, "Engine rejected pitch $pitch")
+        }
+        // Applied on every utterance, not only for a saved pick: the client otherwise keeps the
+        // voice it chose at connect time — picked without checking that its language is installed
+        // — or a previously applied voice that may since have been uninstalled.
+        val voice = currentSelectedVoice()?.let { platformVoices[it.id] }
+        if (voice != null && engine.setVoice(voice) != TextToSpeech.SUCCESS) {
+            Log.w(TAG, "Engine rejected voice ${voice.name}")
         }
 
-        requestAudioFocus()
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
+        val utteranceId = UUID.randomUUID().toString()
+        synchronized(utteranceLock) {
+            currentUtteranceId = utteranceId
+            _isSpeaking.value = true
+            requestAudioFocus()
+        }
+        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId) != TextToSpeech.SUCCESS) {
+            finishUtterance(utteranceId)
+            _errors.tryEmit(TtsError.OTHER)
+            return false
+        }
+        return true
     }
 
     fun stop() {
+        currentUtteranceId?.let(::finishUtterance)
         tts?.stop()
+    }
+
+    /** Returns `false` (and changes nothing) when [utteranceId] is no longer the current one. */
+    private fun finishUtterance(utteranceId: String): Boolean = synchronized(utteranceLock) {
+        if (utteranceId != currentUtteranceId) return false
+        currentUtteranceId = null
         _isSpeaking.value = false
         abandonAudioFocus()
+        true
     }
 
-    fun setVoice(voice: VoiceOption) {
-        tts?.voices?.find { it.name == voice.id }?.let { tts?.setVoice(it) }
+    /**
+     * Re-check the engine after the user may have changed something outside the app: retry a
+     * connection that failed, otherwise re-enumerate voices (a newly installed voice, a changed
+     * system TTS language or device language). Enumeration runs off the main thread:
+     * `getVoices()` and `getDefaultVoice()` are binder calls into the engine's process and, with
+     * mapping, take tens of milliseconds.
+     */
+    fun refresh() {
+        when (state) {
+            EngineState.FAILED -> reconnectIfFailed()
+            EngineState.CONNECTING -> Unit
+            EngineState.READY -> {
+                val engine = tts ?: return
+                scope.launch {
+                    voiceRefreshMutex.withLock { refreshAvailableVoices(engine) }
+                }
+            }
+        }
     }
 
-    fun currentLanguageTag(): String = tts?.voice?.locale?.toLanguageTag() ?: Locale.getDefault().toLanguageTag()
+    fun currentLanguageTag(): String = (currentSelectedVoice()?.locale ?: Locale.getDefault()).toLanguageTag()
 
     fun shutdown() {
         context.contentResolver.unregisterContentObserver(volumeObserver)
@@ -173,9 +322,16 @@ class TextToSpeechEngine @Inject constructor(
         }
     }
 
+    private enum class EngineState { CONNECTING, READY, FAILED }
+
     private companion object {
+        // USAGE_MEDIA, not USAGE_ASSISTANCE_ACCESSIBILITY: this app IS the user's voice, so its
+        // output is media the user is producing, not an assistive announcement layered over other
+        // audio. The accessibility usage also routes through STREAM_ACCESSIBILITY on API 26+,
+        // which has a separate volume slider — the media-volume indicator in the UI would then
+        // show "loud" while TTS played through a silent stream.
         val ttsAudioAttributes: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+            .setUsage(AudioAttributes.USAGE_MEDIA)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
             .build()
     }

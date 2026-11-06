@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -17,7 +18,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -45,7 +46,7 @@ import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.CardCornerShape
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
 import com.infinity.MyVoiceApp.core.theme.MyVoiceType
-import com.infinity.MyVoiceApp.core.ui.ModalTopBar
+import com.infinity.MyVoiceApp.core.ui.SecondaryScreenTopBar
 import kotlinx.coroutines.launch
 
 private enum class HelpTopic {
@@ -53,20 +54,25 @@ private enum class HelpTopic {
 }
 
 @Composable
-fun HelpScreen(onDone: () -> Unit) {
+fun HelpScreen(onNavigateBack: () -> Unit) {
     var expandedTopic by remember { mutableStateOf<HelpTopic?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
     Scaffold(
-        topBar = { ModalTopBar(title = stringResource(R.string.nav_title_help), onDismiss = onDone) },
+        topBar = {
+            SecondaryScreenTopBar(
+                title = stringResource(R.string.nav_title_help),
+                onNavigateBack = onNavigateBack,
+            )
+        },
     ) { innerPadding ->
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 16.dp),
         ) {
             itemsIndexed(HelpTopic.entries, key = { _, topic -> topic.name }) { index, topic ->
                 HelpCard(
@@ -109,7 +115,11 @@ private fun HelpCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(onClick = onToggle)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onToggle,
+                    )
                     .clearAndSetSemantics {
                         contentDescription = "$title. $expandLabel"
                         role = Role.Button
@@ -130,7 +140,7 @@ private fun HelpCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.ChevronRight,
+                        imageVector = Icons.Rounded.ChevronRight,
                         contentDescription = null,
                         tint = colors.blueDark,
                         modifier = Modifier.rotate(chevronRotation),

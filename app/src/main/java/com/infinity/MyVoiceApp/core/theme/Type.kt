@@ -16,7 +16,7 @@ val Poppins = FontFamily(
 )
 
 /**
- * Named text styles pulled straight from the iOS type scale (spec §5.2) that don't map
+ * Named text styles from the app's type scale that don't map
  * cleanly onto a single Material 3 [Typography] slot — e.g. the 144sp Display-screen title,
  * or the button label used only inside [com.infinity.MyVoiceApp.core.ui.ActionButton].
  */
@@ -25,8 +25,10 @@ object MyVoiceType {
     val screenTitle = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp)
     val sectionHeader = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 18.sp)
     val bodyEmphasis = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+    val searchHint = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 17.sp)
     val body = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 15.sp)
     val bodySecondary = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 15.sp)
+    val subheadlineSemiBold = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
     val subheadline = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 14.sp)
     val footnote = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = 13.sp)
     val caption = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = 12.sp)

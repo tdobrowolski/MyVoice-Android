@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">MyVoice</string>
 
-    <string name="action_done">Done</string>
+    <string name="action_navigate_back">Navigate back</string>
     <string name="action_close">Close</string>
 
     <string name="nav_title_settings">Settings</string>
@@ -32,13 +32,12 @@
     <string name="a11y_tap_enter_phrase">Tap here to enter phrase.</string>
     <string name="a11y_tap_say_loud">Tap to say it loud</string>
 
-    <string name="tts_error_network">Voice requires internet — check connection.</string>
+    <string name="tts_error_network">Voice requires internet - check connection.</string>
     <string name="tts_error_generic">Couldn\'t speak that phrase. Please try again.</string>
+    <string name="tts_error_not_installed">This voice isn\'t downloaded yet.</string>
+    <string name="tts_error_action_download">Download</string>
+    <string name="tts_error_unavailable">Speech isn\'t ready yet. Try again in a moment.</string>
 
-    <string name="ime_paste">Paste from clipboard</string>
-    <string name="ime_clear">Clear</string>
-    <string name="ime_clear_a11y">Clear text field</string>
-    <string name="ime_hide_keyboard">Hide keyboard</string>
 
     <string name="action_ok">OK</string>
 
@@ -63,7 +62,7 @@
 
     <string name="feedback_no_mail_title">No mail account</string>
     <string name="feedback_no_mail_body">It looks like there\'s no mail account, that the system can use to send feedback.</string>
-    <string name="feedback_subject">MyVoice App (%1$s) [OS Android %2$s] - Feedback</string>
+    <string name="feedback_subject">MyVoice App (%1$s) [%2$s, Android %3$s] - Feedback</string>
 
     <string name="voice_quality_default">Default quality</string>
     <string name="voice_quality_enhanced">Enhanced quality</string>
@@ -71,6 +70,14 @@
     <string name="voice_search_hint">Search</string>
     <string name="a11y_voice_requires_network">Requires internet</string>
     <string name="a11y_voice_selected">Selected</string>
+
+    <string name="voice_label_female_voice">Female voice</string>
+    <string name="voice_label_male_voice">Male voice</string>
+    <string name="voice_label_default_voice">Default voice</string>
+    <string name="voice_label_generic_voice">Voice</string>
+    <string name="voice_label_indexed">%1$s %2$d</string>
+    <string name="voice_install_more">Install more voices</string>
+    <string name="voice_network_required">Network required</string>
 
     <string name="a11y_tap_expand">Tap to expand description</string>
 
@@ -84,7 +91,7 @@
     <string name="help_topic_change_voice_body">To change the voice that will speak your phrases, go to the Settings screen. Select the Speech voice setting. You will see a new screen with a list of all voices available on your device. Each voice has its properties with its language. Some voices are also available in Enhanced mode - that means your phrases will sound more natural and with better pronunciation.</string>
 
     <string name="help_topic_download_voice_title">How to download more voices?</string>
-    <string name="help_topic_download_voice_body">Open the system &lt;b&gt;Settings&lt;/b&gt; app and search for &lt;b&gt;Text-to-speech&lt;/b&gt;. Open your preferred engine\'s settings and choose &lt;b&gt;Install voice data&lt;/b&gt;, then pick the language you want. Return to MyVoice — the new voice appears on the Select voice screen.</string>
+    <string name="help_topic_download_voice_body">Open the system &lt;b&gt;Settings&lt;/b&gt; app and search for &lt;b&gt;Text-to-speech&lt;/b&gt;. Open your preferred engine\'s settings and choose &lt;b&gt;Install voice data&lt;/b&gt;, then pick the language you want. Return to MyVoice - the new voice appears on the Select voice screen.</string>
 
     <string name="help_topic_quick_access_title">What is Quick access?</string>
     <string name="help_topic_quick_access_body">Quick access list helps you reach your saved phrases very fast, so you don\'t need to always type them when you want to speak them. Enter the phrase into the text field and tap Save button. The text will appear on the Quick access list. To say it loud, just touch it. If you want to remove it, swipe your finger on the phrase to the left.</string>
