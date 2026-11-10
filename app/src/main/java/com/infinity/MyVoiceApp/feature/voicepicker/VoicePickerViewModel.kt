@@ -54,6 +54,8 @@ class VoicePickerViewModel @Inject constructor(
             ),
         )
 
+    val ttsEnginePackage: String? get() = ttsEngine.enginePackage
+
     fun onQueryChanged(value: String) {
         _query.value = value
     }

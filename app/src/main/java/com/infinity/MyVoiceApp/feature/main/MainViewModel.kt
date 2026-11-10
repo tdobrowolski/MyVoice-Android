@@ -52,6 +52,8 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    val ttsEnginePackage: String? get() = ttsEngine.enginePackage
+
     fun onTextChanged(text: String) {
         currentText.value = text
     }

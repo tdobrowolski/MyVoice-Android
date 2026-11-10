@@ -162,7 +162,9 @@ fun MainScreen(
                         actionLabel = downloadActionLabel.takeIf { event.error == TtsError.NOT_INSTALLED },
                         duration = SnackbarDuration.Long,
                     )
-                    if (result == SnackbarResult.ActionPerformed) openTtsSettings(context)
+                    if (result == SnackbarResult.ActionPerformed) {
+                        openTtsSettings(context, viewModel.ttsEnginePackage)
+                    }
                 }
             }
         }

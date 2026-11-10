@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private const val TAG = "TextToSpeechEngine"
 
@@ -65,6 +66,15 @@ class TextToSpeechEngine @Inject constructor(
     // connected AND the first voice list is loaded.
     @Volatile
     private var state = EngineState.CONNECTING
+
+    /**
+     * Package of the engine [tts] connected to, or `null` until a connection succeeds. Recorded at
+     * connect time because a bound [TextToSpeech] never follows a later change of the system
+     * default engine.
+     */
+    @Volatile
+    var enginePackage: String? = null
+        private set
 
     private val _isSpeaking = MutableStateFlow(false)
     val isSpeaking: StateFlow<Boolean> = _isSpeaking.asStateFlow()
@@ -152,6 +162,7 @@ class TextToSpeechEngine @Inject constructor(
 
     private fun connect() {
         state = EngineState.CONNECTING
+        enginePackage = null
         tts = TextToSpeech(context, ::onTtsInit)
     }
 
@@ -170,6 +181,7 @@ class TextToSpeechEngine @Inject constructor(
             state = EngineState.FAILED
             return
         }
+        enginePackage = engine.defaultEngine
         engine.setAudioAttributes(ttsAudioAttributes)
         engine.setOnUtteranceProgressListener(progressListener)
         scope.launch {
@@ -267,8 +279,9 @@ class TextToSpeechEngine @Inject constructor(
 
     /**
      * Re-check the engine after the user may have changed something outside the app: retry a
-     * connection that failed, otherwise re-enumerate voices (a newly installed voice, a changed
-     * system TTS language or device language). Enumeration runs off the main thread:
+     * connection that failed, reconnect if the system default engine changed, otherwise
+     * re-enumerate voices (a newly installed voice, a changed system TTS language or device
+     * language). Enumeration runs off the main thread:
      * `getVoices()` and `getDefaultVoice()` are binder calls into the engine's process and, with
      * mapping, take tens of milliseconds.
      */
@@ -279,10 +292,25 @@ class TextToSpeechEngine @Inject constructor(
             EngineState.READY -> {
                 val engine = tts ?: return
                 scope.launch {
-                    voiceRefreshMutex.withLock { refreshAvailableVoices(engine) }
+                    // getDefaultEngine() also asks PackageManager whether that engine is installed.
+                    if (engine.defaultEngine != enginePackage) {
+                        withContext(Dispatchers.Main) { switchEngine(from = engine) }
+                    } else {
+                        voiceRefreshMutex.withLock { refreshAvailableVoices(engine) }
+                    }
                 }
             }
         }
+    }
+
+    // The user picked another system default engine (e.g. Samsung TTS → Google TTS). A bound
+    // TextToSpeech never follows that change, so drop it and connect to the new default; the
+    // voice list and [enginePackage] are replaced once it is up.
+    private fun switchEngine(from: TextToSpeech) {
+        if (tts !== from) return
+        stop()
+        from.shutdown()
+        connect()
     }
 
     fun currentLanguageTag(): String = (currentSelectedVoice()?.locale ?: Locale.getDefault()).toLanguageTag()
