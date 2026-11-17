@@ -1,205 +1,123 @@
 # MyVoice — Android
 
-MyVoice is a text-to-speech assistive app for people who cannot speak or are losing the ability to
-speak (aphasia, ALS, etc.). Type or pick a saved phrase → tap **Speak** → it's read aloud through
-the system TTS engine. This is a standalone Android app with idiomatic Material 3 UI; it evolves on
-its own and doesn't track any other platform's implementation.
+Text-to-speech app for people who cannot speak or are losing the ability to (aphasia, ALS, etc.):
+type or pick a saved phrase → **Speak** → read aloud by the system TTS engine. Standalone Android
+app with idiomatic Material 3 UI; it doesn't track any other platform. The code is the source of
+truth for behavior; this file covers *how it's built* plus gotchas that cost real time. Update it
+when you hit a new one.
 
-All 5 screens, localization, accessibility and packaging are implemented and verified end-to-end
-on a live emulator.
+## Stack
 
-## Source of truth
+Kotlin, Jetpack Compose, Material 3, MVVM with `StateFlow`, Hilt, Room (phrases), DataStore
+Preferences (settings), Coroutines/Flow, Compose Navigation with type-safe
+(`kotlinx.serialization`) routes, and `android.speech.tts.TextToSpeech` directly.
 
-- **The code itself** is the source of truth for intended behavior.
-- This file (`CLAUDE.md`) — *how the code is built*, plus environment gotchas that cost real time
-  to discover. Update it when you hit a new one.
+**Don't add:** RxJava, XML layouts (except the splash theme), LiveData, networking libraries, or
+the `INTERNET` permission. Network voices speak fine without it (verified on a Pixel 4a): the TTS
+engine synthesizes in its own process and the app only hands it text over binder, so the app
+collects and transmits nothing itself. `ACCESS_NETWORK_STATE` is declared only so a failed
+utterance can be explained as "this voice isn't available offline".
 
-## Tech stack
+## Build
 
-Kotlin + Jetpack Compose, Material 3, MVVM with `StateFlow`. Hilt for DI, Room for the phrase
-list, DataStore Preferences for settings, Coroutines/Flow throughout, Compose Navigation with
-type-safe (`kotlinx.serialization`) routes. `android.speech.tts.TextToSpeech` directly — no
-third-party TTS wrapper.
-
-Deliberately **not** used: RxJava, XML layouts (except the unavoidable splash theme resource),
-LiveData, any networking library (the app is offline-first; the one exception is
-network-backed TTS voices, which are supported and gated behind the `INTERNET` permission).
-
-## Package layout
-
-```
-com.infinity.MyVoiceApp/
-├── MyVoiceApplication.kt        @HiltAndroidApp; shuts down TextToSpeechEngine on process death
-├── MainActivity.kt              @AndroidEntryPoint, installs splash screen
-├── MyVoiceApp.kt                NavHost, wires the 5 routes
-├── core/
-│   ├── di/                      Hilt modules (Database, Preferences, Repository, SystemServices)
-│   ├── navigation/              MyVoiceRoute sealed interface (typed nav args)
-│   ├── theme/                   Color/Type/Shape/Theme — brand palette + Poppins type scale
-│   └── ui/                      Reusable composables: ActionButton, SliderRow, QuickPhraseRow,
-│                                 SwipeableQuickPhraseRow, ModalTopBar
-├── data/
-│   ├── db/                      Room: MyVoiceDatabase, PhraseDao, PhraseEntity
-│   ├── prefs/                   SettingsRepository (DataStore-backed, exposes StateFlow)
-│   └── tts/                     TextToSpeechEngine, VoiceMapper, TtsError
-├── domain/
-│   ├── model/                   QuickPhrase, VoiceOption, VoiceQuality, VolumeLevel
-│   └── repository/               PhraseRepository (interface + impl — both live here by design;
-│                                 this project doesn't keep a pure domain layer free of Android
-│                                 types)
-└── feature/                     main/, settings/, voicepicker/, display/, help/ — one package
-                                  per screen, each with Screen + ViewModel + UiState
-```
-
-## Build & run
-
-Requires **JDK 17** — the wrapper doesn't auto-detect it, so point `JAVA_HOME` explicitly:
+Needs **JDK 17**; the wrapper doesn't auto-detect it:
 
 ```bash
 JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:assembleDebug
 ```
 
-### Environment gotchas (all cost real debugging time — don't re-discover them)
+## Layout
 
-1. **`android.disallowKotlinSourceSets=false` in `gradle.properties` is required.** AGP 9's
-   built-in Kotlin support forbids the legacy `kotlin.sourceSets` DSL, but KSP (Room/Hilt
-   annotation processing) still registers its generated dirs that way. Without this flag,
-   `kspDebugKotlin` fails outright. Remove it only once a KSP release fixes this upstream.
-2. **`compileSdk` (37) and `targetSdk` (36) are intentionally different.** Some library artifacts
-   (Hilt-navigation-compose, lifecycle 2.11+) require `compileSdk >= 37` at build time, but the
-   actual emulator/device API level available in this environment is 36. If `targetSdk` exceeds
-   the real device API level, the app **installs successfully but silently fails to launch** —
-   `am start` reports `Error: Activity class ... does not exist` (`START_CLASS_NOT_FOUND`) even
-   though `dumpsys package` shows the activity correctly registered. This is *not* a code bug —
-   don't go looking for a missing class. Keep `targetSdk` at or below whatever API level your
-   test device actually runs.
-3. **A shared/reused emulator can get its `PackageManager` into a corrupted state** where *every*
-   app — not just this one — fails to launch with the same `START_CLASS_NOT_FOUND` error,
-   surviving even a plain reboot. If you see this and a completely unrelated pre-installed app
-   fails identically, it's the emulator, not your build. Fix: cold-boot with a wipe —
-   `emulator -avd <name> -wipe-data`.
-4. **`uiautomator dump` under-reports Compose's merged accessibility semantics.** It reliably
-   shows `content-desc` values, but its `clickable`/`class` attributes for Compose nodes don't
-   trustworthily reflect what TalkBack actually announces (known tooling gap, not a code issue).
-   Trust the semantics API contract (`mergeDescendants`, `clearAndSetSemantics`, `role`) over this
-   tool's raw attribute dump. A real TalkBack pass by a human is still the definitive check
-   before shipping.
-5. **`composeBom` pins `material3` to 1.4.0 stable, which does *not* include `MaterialShapes`**
-   (the M3 Expressive shape catalog — `Pill`, `Slanted`, `Boom`, etc.). Those only exist starting
-   in `material3:1.5.0-alpha`. `gradle/libs.versions.toml` explicitly overrides the BOM's
-   `material3` version (a directly declared version wins over a BOM constraint) to pull in an
-   alpha build for this — see the `material3` version entry there. Also:
-   `RoundedPolygon.toShape()` is itself `@Composable` (it `remember`s the generated path), so it
-   can't be assigned to a top-level `val`; resolve it inside a composable function instead (see
-   `ActionButtonType.badgeShape()` in `core/ui/ActionButton.kt`).
-6. **Never judge scroll smoothness on a debug build.** On a Pixel 4a the Main list stutters in a
-   debuggable build (~2.5% janky frames, UI-thread stalls) but drops zero frames in a
-   non-debuggable release build with the same swipes. To measure: temporarily give `release`
-   `signingConfig = signingConfigs.getByName("debug")` (don't commit), install, then
-   `adb shell cmd package compile -m speed-profile -f com.infinity.MyVoiceApp`, then
-   `dumpsys gfxinfo <pkg> reset` → `input swipe` → `dumpsys gfxinfo <pkg>`. Keep swipes inside
-   the list: swipes that hit its ends measure the Android 12+ stretch overscroll (which renders the
-   whole list into an offscreen layer and is GPU-bound), not list scrolling.
+Package `com.infinity.MyVoiceApp`:
 
-### Manual on-device verification
+- `core/` — `di` (Hilt modules), `navigation` (typed `MyVoiceRoute`), `theme` (brand palette,
+  Poppins), `ui` (shared composables)
+- `data/` — `db` (Room), `prefs` (`SettingsRepository`), `tts` (`TextToSpeechEngine`, voice
+  mapping and selection)
+- `domain/` — `model`, `repository` (interface and impl live together by design; there is no
+  pure domain layer free of Android types)
+- `feature/` — `main`, `settings`, `voicepicker`, `display`, `help`; each has Screen + ViewModel
+  + UiState
 
-There's no CI and no unit tests yet (see **Known gaps** below) — every milestone in this build was
-verified by hand on a live emulator: install, launch, drive the UI via `adb shell input tap/swipe`
-(screenshots come back at device-pixel resolution; scale preview coordinates by whatever the
-image note says before tapping), and `adb shell uiautomator dump` for spot-checking
-`content-desc`. Locale switching was verified live via the system Settings app's language
-reordering (not `adb shell settings put system_locales`, which didn't take effect reliably —
-use `adb shell am start -a android.settings.LOCALE_SETTINGS` and drag the target language to
-position 1).
+## Gotchas
 
-## Code conventions established in this codebase
+1. **Keep `android.disallowKotlinSourceSets=false` in `gradle.properties`.** AGP 9's built-in
+   Kotlin forbids the legacy `kotlin.sourceSets` DSL that KSP still uses; without the flag
+   `kspDebugKotlin` fails. Remove it only once KSP fixes this upstream.
+2. **`compileSdk` 37 vs `targetSdk` 36 is intentional.** Some libraries (hilt-navigation-compose,
+   lifecycle 2.11+) need `compileSdk >= 37`, but the available device/emulator is API 36. A
+   `targetSdk` above the device's API level installs fine, then silently won't launch (`am start`:
+   `Activity class ... does not exist`, `START_CLASS_NOT_FOUND`) even though `dumpsys package`
+   lists the activity correctly. That is not a code bug — don't hunt for a missing class. Keep
+   `targetSdk` at or below the test device's API level.
+3. **If *every* app on a reused emulator fails with that same error**, even after a reboot, its
+   `PackageManager` is corrupted. Cold-boot with a wipe: `emulator -avd <name> -wipe-data`.
+4. **`material3` is pinned to `1.5.0-alpha` in `gradle/libs.versions.toml`**, overriding the BOM's
+   1.4.0 stable, because `MaterialShapes` (`Pill`, `Slanted`, …) only exists in the alpha.
+   `RoundedPolygon.toShape()` is `@Composable`, so resolve it inside a composable, never in a
+   top-level `val` (see `ActionButtonType.badgeShape()` in `core/ui/ActionButton.kt`).
+5. **Expected warning:** `rememberSwipeToDismissBoxState.confirmValueChange` is soft-deprecated in
+   `1.5.0-alpha26` but is still the framework's own pattern. Leave it; revisit if a later alpha
+   removes it.
+6. **Never judge scroll smoothness on a debug build** (Pixel 4a: ~2.5% janky frames vs. zero in
+   release). Measurement recipe: `docs/manual-verification.md`.
 
-- **ViewModel → UI**: persistent state as `StateFlow<UiState>` via `combine(...).stateIn(...)`.
-  One-off UI events (haptics, navigation triggers, snackbar messages) go through a
-  `Channel<Event>` exposed as `receiveAsFlow()` — not `SharedFlow`, to avoid replay-on-recompose
-  surprises. See `MainViewModel` / `MainEvent` for the canonical example.
-- **Quick Access row swipe uses Material 3 `SwipeToDismissBox`, not a hand-built
-  `AnchoredDraggableState`.** Two-direction pattern per row (`SwipeablePhraseItem` in
-  `core/ui/SwipeableQuickPhraseRow.kt`): `EndToStart` = delete (returns `true` from
-  `confirmValueChange`, the box animates off-screen, the ViewModel removes the phrase, and
-  `LazyColumn`'s `Modifier.animateItem()` collapses the gap); `StartToEnd` = edit (returns `false`
-  so the row snaps back to rest, and the edit callback populates the main text field). This is
-  the pattern in Google's Compose swipe-to-dismiss article — prefer it over a custom
-  "reveal-and-stay" action panel. Per-row dismiss state is created inside the LazyColumn item, so it's naturally
-  keyed by `phrase.id`, which is what stops the "swiped state jumps to the next row after delete"
-  bug an earlier `Column.forEachIndexed` version had.
-- **Compile warning on `rememberSwipeToDismissBoxState.confirmValueChange` is expected.** In
-  `material3:1.5.0-alpha26` the callback is soft-deprecated in favor of dynamic anchors, but
-  it's still the pattern the framework's own samples and Google's article use. Leave it; revisit
-  if a later alpha removes it.
-- **The Main screen uses one outer `LazyColumn`, not `verticalScroll` + a nested list.** All
-  top-level sections (text input, action buttons row, "Quick access" title, empty state or
-  phrase rows) are LazyColumn items. Phrases are `itemsIndexed(phrases, key = { _, p -> p.id })`
-  with `Modifier.animateItem()`. The grouped-card look (one white surface with dividers) is
-  reproduced per-item via a computed `RoundedCornerShape` — top-only rounded on the first item,
-  bottom-only on the last, `RectangleShape` in the middle, full `CardCornerShape` when there's a
-  single phrase.
-- **Accessibility**: Material 3's `Card(onClick = ...)` / `Surface(onClick = ...)` set **no
-  semantic role by default** ("No semantic role is set by default" is in the M3 KDoc) — every
-  clickable surface in this codebase explicitly adds `role = Role.Button`. When a row's
-  children should announce as one clean unit:
-  - If the merged text is exactly what's already visible (e.g. `SettingsRow`, `VoiceRow`): wrap
-    with `Modifier.semantics(mergeDescendants = true) {}` as the *outer* modifier, with
-    `.clickable(role = Role.Button)` nested inside it.
-  - If you need to add a hint that isn't visible text (e.g. `HelpCard`'s "tap to expand"): use
-    `Modifier.clearAndSetSemantics { contentDescription = "$title. $hint"; role = Role.Button }`
-    instead — apply it to the clickable *header row only*, never to a container that also holds
-    content that should stay independently readable (an early version of `HelpCard` put this on
-    the whole `Card`, which correctly merged the header but also silently hid the expanded body
-    text from TalkBack).
-- **Set a lazy list's position with `requestScrollToItem` from a `SideEffect`, not
-  `scrollToItem` from a `LaunchedEffect`.** A `SideEffect` runs after composition but before
-  that frame's layout, so the list's first measure already lands on the target; a launched
-  coroutine resumes only after the list has composed (and then discards) a full screen of rows
-  at the old position. On the voice picker that wasted pass, plus an empty initial `UiState`,
-  dropped frames throughout the enter transition — see `ListPositionEffect` in
-  `VoicePickerScreen.kt`. Relatedly, seed a screen's `stateIn` with a synchronously built
-  initial value when the data is already in memory, instead of an empty placeholder.
-- **Binder calls into the TTS service (`getVoices()`, `getDefaultVoice()`) cost tens of ms** —
-  keep them off the main thread (`TextToSpeechEngine.refresh()` runs on `Dispatchers.Default`).
-  Voice re-enumeration is triggered from the process `onResume` in `MyVoiceApplication`, never
-  from a screen's lifecycle: a nav destination reaches `RESUMED` exactly when its enter
-  transition ends.
-- **Voice selection — the selected voice is always the one that speaks.** `selectedVoice` = the
-  saved pick if it's still listed, else the automatic choice (`pickAutomaticVoice` in
-  `data/tts/VoiceSelection.kt`): the engine's default voice if it works offline, otherwise the
-  best voice ranked offline-first, then device language. The automatic choice is never persisted
-  (it follows the system until the user picks) and is recomputed on every refresh, because
-  `getDefaultVoice()` returns `null` whenever the system TTS language has no installed data — the
-  original "Default, nothing checked, Speak errors" bug on Samsung. `start()` calls `setVoice` with
-  the resolved voice on *every* utterance: the `TextToSpeech` client otherwise keeps the voice it
-  picked at connect time without checking it's installed. Compare voice locales by ISO-3 code —
-  Samsung reports `rus_RUS`-style locales. `onInit` fires only once per `TextToSpeech` instance,
-  so a failed connection is retried by creating a new one (`reconnectIfFailed()`).
-- **Long-lived singletons that own a `CoroutineScope` internally** (`SettingsRepository`,
-  `TextToSpeechEngine`) — no explicit lifecycle teardown needed, they live for the process
-  lifetime as Hilt singletons.
-- Comments are rare and only explain non-obvious *why* (see the two examples above); don't add
-  narration comments describing *what* the code does.
+## Conventions
+
+- **State and events.** ViewModels expose `StateFlow<UiState>` via `combine(...).stateIn(...)`;
+  when the data is already in memory, seed it with a synchronously built initial value, not an
+  empty placeholder. One-off events (haptics, navigation, snackbars) go through a `Channel<Event>`
+  exposed as `receiveAsFlow()`, not `SharedFlow` (avoids replay-on-recompose). Canonical example:
+  `MainViewModel` / `MainEvent`.
+- **Singletons that own a `CoroutineScope`** (`SettingsRepository`, `TextToSpeechEngine`) live for
+  the process as Hilt singletons; no per-screen lifecycle handling (`MyVoiceApplication` shuts the
+  engine down on process death).
+- **The Main screen is one outer `LazyColumn`**, not `verticalScroll` + a nested list. Every
+  top-level section (text input, action buttons, "Quick access" title, empty state or phrase rows)
+  is an item; phrases use `itemsIndexed(phrases, key = { _, p -> p.id })` with
+  `Modifier.animateItem()`. The grouped-card look is per item via a computed `RoundedCornerShape`:
+  top-only on the first, bottom-only on the last, `RectangleShape` between, full `CardCornerShape`
+  for a single phrase.
+- **Phrase-row swipe uses M3 `SwipeToDismissBox`** (`SwipeablePhraseItem` in
+  `core/ui/SwipeableQuickPhraseRow.kt`), not a hand-built `AnchoredDraggableState` or a
+  reveal-and-stay panel. `EndToStart` = delete: `confirmValueChange` returns `true`, the box
+  animates off, the ViewModel removes the phrase, `animateItem()` closes the gap. `StartToEnd` =
+  edit: returns `false` so the row snaps back, and the callback fills the main text field. Dismiss
+  state is created per item inside the `LazyColumn`, so it's keyed by `phrase.id` — that is what
+  fixed "swiped state jumps to the next row after delete".
+- **No Undo on delete — product decision (2026-11-17); don't add one.** If ever revisited: the
+  dismiss state is `rememberSaveable` and `LazyColumn` keeps saved state by key, so a phrase
+  restored under its old id comes back still swiped off-screen. Restore it under a new id with the
+  original `createdAt`.
+- **Set a lazy list's position with `requestScrollToItem` from a `SideEffect`**, not
+  `scrollToItem` from a `LaunchedEffect`. `SideEffect` runs before that frame's layout, so the
+  first measure already lands on target; a launched coroutine resumes only after the list has
+  composed (and discarded) a full screen of rows at the old position, which dropped frames during
+  the voice picker's enter transition. See `ListPositionEffect` in `VoicePickerScreen.kt`.
+- **Comments are rare** and only explain a non-obvious *why*; never narrate *what* the code does.
+
+## Verification
+
+No CI and no unit tests. Verify by hand on a live emulator/device: install, launch, drive the UI
+with `adb shell input tap/swipe`, take screenshots. **Never run `connectedDebugAndroidTest`** — it
+uninstalls the app and wipes the phrases saved on the device. Recipes for locale switching,
+checking semantics without TalkBack, large-font stress tests and perf measurement:
+`docs/manual-verification.md`.
 
 ## Localization
 
 `values/strings.xml` and `values-pl/strings.xml` must stay in 1:1 key parity. The long help-topic
-bodies are already proofread in both languages — don't paraphrase them. Where a string needs
-inline bold (e.g. the `downloadVoice` help topic), use
-`AnnotatedString.fromHtml(stringResource(...))` with literal `<b>` tags in the string resource —
-this keeps the whole sentence translatable as one natural unit instead of fragmenting it into
-separate bold/non-bold string pieces.
+bodies are already proofread in both languages — don't paraphrase them. For inline bold (e.g. the
+`downloadVoice` help topic) use `AnnotatedString.fromHtml(stringResource(...))` with literal `<b>`
+tags in the string resource, so the whole sentence stays one translatable unit.
 
-## Known gaps / good next steps
+## More detail (read when relevant)
 
-- **No automated tests yet.** Room DAO and `SettingsRepository` are straightforward to unit-test
-  (in-memory Room DB, temp-file DataStore) but this hasn't been done — everything so far was
-  verified manually on-device per milestone.
-- **A full manual TalkBack pass** hasn't been done by a human yet; the accessibility
-  work in this codebase was verified via semantics API correctness + `uiautomator dump` spot
-  checks, which is a good first pass but not a substitute for actually listening to TalkBack.
-- **Play Store packaging** (screenshots, listing copy, privacy policy, data-safety form covering
-  the network-voice case) is not started. First release is `versionName = "1.0.0"`; target the
-  Play Store's Accessibility (or Communication) category, and consider an internal-testing track
-  before production.
+- `.claude/rules/accessibility.md` — Compose semantics rules and the contrast decision; loads
+  automatically when you read `core/ui`, `core/theme` or `feature` files.
+- `.claude/rules/tts.md` — voice selection, binder-call and Google TTS behavior; loads
+  automatically when you read `data/tts` or `MyVoiceApplication.kt`.
+- `docs/manual-verification.md` — on-device verification recipes.
+
+Keep this file short (target: under ~150 lines). New topic-specific knowledge goes in the
+narrowest of those files, not here.

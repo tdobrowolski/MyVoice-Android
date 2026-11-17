@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.infinity.MyVoiceApp.R
 import com.infinity.MyVoiceApp.core.theme.LocalMyVoiceColors
@@ -44,7 +45,8 @@ fun QuickPhraseRow(
     val colors = LocalMyVoiceColors.current
     val iconBg = if (isSpeaking) colors.orangeLight else colors.blueLight
     val iconFg = if (isSpeaking) colors.orangeMain else colors.blueDark
-    val tapToSayLoud = stringResource(R.string.a11y_tap_say_loud)
+    val sayOutLoud = stringResource(R.string.a11y_say_out_loud)
+    val speakingState = stringResource(R.string.a11y_state_speaking)
     val editLabel = stringResource(R.string.main_edit)
     val removeLabel = stringResource(R.string.action_remove)
 
@@ -56,9 +58,10 @@ fun QuickPhraseRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onTap)
+            .clickable(onClickLabel = sayOutLoud, onClick = onTap)
             .clearAndSetSemantics {
-                contentDescription = "${phrase.text}. $tapToSayLoud"
+                contentDescription = phrase.text
+                if (isSpeaking) stateDescription = speakingState
                 role = Role.Button
                 if (a11yActions.isNotEmpty()) customActions = a11yActions
             }

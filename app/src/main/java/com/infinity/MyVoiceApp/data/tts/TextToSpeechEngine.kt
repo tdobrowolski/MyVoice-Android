@@ -5,6 +5,8 @@ import android.database.ContentObserver
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -52,6 +54,7 @@ class TextToSpeechEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
     private val audioManager: AudioManager,
+    private val connectivityManager: ConnectivityManager,
 ) {
     private var tts: TextToSpeech? = null
     private var focusRequest: AudioFocusRequest? = null
@@ -130,7 +133,7 @@ class TextToSpeechEngine @Inject constructor(
     // "which utterance is current" and [isSpeaking] changing together. Callbacks for any other id
     // are stale (flushed or explicitly stopped) and must not touch the current state.
     private val utteranceLock = Any()
-    private var currentUtteranceId: String? = null
+    private var currentUtterance: Utterance? = null
 
     private val progressListener = object : UtteranceProgressListener() {
         // isSpeaking already flipped in start(): waiting for this callback left a window where a
@@ -146,7 +149,9 @@ class TextToSpeechEngine @Inject constructor(
         }
 
         override fun onError(utteranceId: String, errorCode: Int) {
-            if (finishUtterance(utteranceId)) _errors.tryEmit(ttsErrorFromCode(errorCode))
+            val voice = (finishUtterance(utteranceId) ?: return).voice
+            Log.w(TAG, "Utterance failed: code=$errorCode voice=${voice?.name}")
+            _errors.tryEmit(classifyError(errorCode, voice))
         }
 
         @Deprecated("Deprecated in Java", ReplaceWith("onError(utteranceId, -1)"))
@@ -251,7 +256,7 @@ class TextToSpeechEngine @Inject constructor(
 
         val utteranceId = UUID.randomUUID().toString()
         synchronized(utteranceLock) {
-            currentUtteranceId = utteranceId
+            currentUtterance = Utterance(utteranceId, voice)
             _isSpeaking.value = true
             requestAudioFocus()
         }
@@ -264,17 +269,38 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     fun stop() {
-        currentUtteranceId?.let(::finishUtterance)
+        currentUtterance?.let { finishUtterance(it.id) }
         tts?.stop()
     }
 
-    /** Returns `false` (and changes nothing) when [utteranceId] is no longer the current one. */
-    private fun finishUtterance(utteranceId: String): Boolean = synchronized(utteranceLock) {
-        if (utteranceId != currentUtteranceId) return false
-        currentUtteranceId = null
+    /** Returns `null` (and changes nothing) when [utteranceId] is no longer the current one. */
+    private fun finishUtterance(utteranceId: String): Utterance? = synchronized(utteranceLock) {
+        val finished = currentUtterance?.takeIf { it.id == utteranceId } ?: return null
+        currentUtterance = null
         _isSpeaking.value = false
         abandonAudioFocus()
-        true
+        finished
+    }
+
+    // Error codes alone can't tell these cases apart. Google TTS synthesizes a voice that isn't
+    // downloaded on its servers and reports a failed request as ERROR_SERVICE, not ERROR_NETWORK.
+    // A voice with no server version (e.g. Sindhi, Dogri) has nothing to fall back to: the engine
+    // starts downloading it and fails the utterance with ERROR_SYNTHESIS right away.
+    private fun classifyError(errorCode: Int, voice: Voice?): TtsError {
+        if (voice == null || !voice.needsNetwork()) return ttsErrorFromCode(errorCode)
+        return when {
+            !isDeviceOnline() -> TtsError.UNAVAILABLE_OFFLINE
+            voice.isNotInstalled() && errorCode == TextToSpeech.ERROR_SYNTHESIS -> TtsError.VOICE_DOWNLOADING
+            else -> ttsErrorFromCode(errorCode)
+        }
+    }
+
+    // VALIDATED, not just INTERNET: Wi-Fi behind a captive portal can't reach the engine's servers.
+    private fun isDeviceOnline(): Boolean {
+        val capabilities = connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+            ?: return false
+        return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
     /**
@@ -351,6 +377,9 @@ class TextToSpeechEngine @Inject constructor(
     }
 
     private enum class EngineState { CONNECTING, READY, FAILED }
+
+    /** [voice]: what start() applied, so a failure can be explained by the voice it used. */
+    private class Utterance(val id: String, val voice: Voice?)
 
     private companion object {
         // USAGE_MEDIA, not USAGE_ASSISTANCE_ACCESSIBILITY: this app IS the user's voice, so its

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -73,6 +74,7 @@ fun ActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     contentDescription: String = label,
+    stateDescription: String? = null,
 ) {
     val colors = LocalMyVoiceColors.current
     val (tintBg, tintFg) = when (tone) {
@@ -94,6 +96,7 @@ fun ActionButton(
             .scale(scale)
             .semantics {
                 this.contentDescription = contentDescription
+                stateDescription?.let { this.stateDescription = it }
                 role = Role.Button
             },
         shape = RoundedCornerShape(24.dp),

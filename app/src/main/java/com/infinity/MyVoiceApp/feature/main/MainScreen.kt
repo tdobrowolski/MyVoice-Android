@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
@@ -71,9 +72,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,6 +106,7 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVoicePicker: () -> Unit,
     onOpenDisplay: (String) -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -115,8 +118,12 @@ fun MainScreen(
     val networkErrorMessage = stringResource(R.string.tts_error_network)
     val notInstalledErrorMessage = stringResource(R.string.tts_error_not_installed)
     val unavailableErrorMessage = stringResource(R.string.tts_error_unavailable)
+    val offlineErrorMessage = stringResource(R.string.tts_error_unavailable_offline)
+    val voiceDownloadingErrorMessage = stringResource(R.string.tts_error_voice_downloading)
     val genericErrorMessage = stringResource(R.string.tts_error_generic)
     val downloadActionLabel = stringResource(R.string.tts_error_action_download)
+    val changeVoiceActionLabel = stringResource(R.string.tts_error_action_change_voice)
+    val screenTitle = stringResource(R.string.app_name)
     val placeholderColor = remember { Animatable(colors.blueDark) }
     var actionButtonsCenterY by remember { mutableFloatStateOf(0f) }
 
@@ -155,15 +162,26 @@ fun MainScreen(
                         TtsError.NETWORK -> networkErrorMessage
                         TtsError.NOT_INSTALLED -> notInstalledErrorMessage
                         TtsError.ENGINE_UNAVAILABLE -> unavailableErrorMessage
+                        TtsError.UNAVAILABLE_OFFLINE -> offlineErrorMessage
+                        TtsError.VOICE_DOWNLOADING -> voiceDownloadingErrorMessage
                         TtsError.SYNTHESIS, TtsError.OTHER -> genericErrorMessage
+                    }
+                    val actionLabel = when (event.error) {
+                        TtsError.NOT_INSTALLED -> downloadActionLabel
+                        TtsError.UNAVAILABLE_OFFLINE -> changeVoiceActionLabel
+                        else -> null
                     }
                     val result = snackbarHostState.showSnackbar(
                         message = message,
-                        actionLabel = downloadActionLabel.takeIf { event.error == TtsError.NOT_INSTALLED },
+                        actionLabel = actionLabel,
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
-                        openTtsSettings(context, viewModel.ttsEnginePackage)
+                        if (event.error == TtsError.UNAVAILABLE_OFFLINE) {
+                            onOpenVoicePicker()
+                        } else {
+                            openTtsSettings(context, viewModel.ttsEnginePackage)
+                        }
                     }
                 }
             }
@@ -173,7 +191,8 @@ fun MainScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(colors.background)
+            .semantics { paneTitle = screenTitle },
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -181,7 +200,11 @@ fun MainScreen(
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
-                        Text(text = stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = screenTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.semantics { heading() },
+                        )
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
@@ -292,6 +315,7 @@ private fun MainContentList(
                 text = stringResource(R.string.main_quick_access),
                 style = MyVoiceType.screenTitle,
                 color = colors.black,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(8.dp))
         }
@@ -352,8 +376,6 @@ private fun MainTextInput(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalMyVoiceColors.current
-    val phraseLabel = stringResource(R.string.a11y_phrase)
-    val phraseHint = stringResource(R.string.a11y_tap_enter_phrase)
 
     CompositionLocalProvider(
         LocalTextSelectionColors provides TextSelectionColors(
@@ -364,13 +386,11 @@ private fun MainTextInput(
         TextField(
             value = text,
             onValueChange = onTextChanged,
+            // No contentDescription here: on a text field it replaces the placeholder as TalkBack's
+            // hint and turns off reading the typed text by line.
             modifier = modifier
                 .fillMaxWidth()
-                .heightIn(min = 200.dp)
-                .semantics {
-                    contentDescription = phraseLabel
-                    stateDescription = phraseHint
-                },
+                .heightIn(min = 200.dp),
             placeholder = {
                 Text(
                     text = stringResource(R.string.main_placeholder),
@@ -379,6 +399,8 @@ private fun MainTextInput(
                 )
             },
             textStyle = MyVoiceType.bodyEmphasis.copy(color = colors.black),
+            // Every keystroke saved matters to someone typing with a switch, head pointer or tremor.
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             shape = RoundedCornerShape(24.dp),
             colors = TextFieldDefaults.colors(
                 cursorColor = colors.orangeMain,
@@ -417,6 +439,13 @@ private fun ActionButtonsRow(
         ActionButton(
             icon = speakIconFor(state.isSpeaking, state.systemVolumeLevel),
             label = stringResource(if (state.isSpeaking) R.string.action_stop else R.string.action_speak),
+            // The muted-speaker icon is the only cue that nothing will be heard; TalkBack itself plays
+            // on the accessibility stream, so its user can't tell media volume is off.
+            stateDescription = if (!state.isSpeaking && state.systemVolumeLevel == VolumeLevel.NONE) {
+                stringResource(R.string.a11y_speak_volume_off)
+            } else {
+                null
+            },
             type = ActionButtonType.SPEAK,
             tone = if (state.isSpeaking) ActionButtonTone.RED else ActionButtonTone.ORANGE,
             onClick = onSpeakClick,

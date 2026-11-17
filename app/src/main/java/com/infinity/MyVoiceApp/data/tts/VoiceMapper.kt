@@ -52,12 +52,6 @@ private fun Voice.toVoiceOption(): VoiceOption {
         .takeUnless { it.isBlank() }
         ?.let { locale.getDisplayCountry(Locale.getDefault()) }
         ?.takeUnless { it.isBlank() }
-    // "Requires network" from the user's point of view = "won't play without internet". That's
-    // true both for voices the engine flags as network-only AND for voices whose data isn't
-    // downloaded locally: Google TTS synthesizes those on its servers, which needs a
-    // connection. Merging the two signals lets one cloud icon honestly cover both.
-    val needsNetwork = isNetworkConnectionRequired ||
-        features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
     return VoiceOption(
         id = name,
         displayName = parsed.rawFallback ?: name,
@@ -67,12 +61,23 @@ private fun Voice.toVoiceOption(): VoiceOption {
             Voice.QUALITY_HIGH -> VoiceQuality.ENHANCED
             else -> VoiceQuality.DEFAULT
         },
-        requiresNetwork = needsNetwork,
+        requiresNetwork = needsNetwork(),
         gender = parsed.gender,
         country = country,
         labelKind = parsed.labelKind,
     )
 }
+
+/**
+ * "Won't play without internet", from the user's point of view. True both for voices the engine
+ * flags as network-only AND for voices whose data isn't downloaded: Google TTS synthesizes those
+ * on its servers, which needs a connection. Merging the two signals lets one cloud icon honestly
+ * cover both.
+ */
+internal fun Voice.needsNetwork(): Boolean = isNetworkConnectionRequired || isNotInstalled()
+
+internal fun Voice.isNotInstalled(): Boolean =
+    features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
 
 /**
  * Base-id of a voice, used to de-duplicate local/network pairs of the same voice.

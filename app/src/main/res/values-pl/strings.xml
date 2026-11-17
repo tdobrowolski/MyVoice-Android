@@ -2,7 +2,6 @@
     <string name="app_name">MyVoice</string>
 
     <string name="action_navigate_back">Wstecz</string>
-    <string name="action_close">Zamknij</string>
 
     <string name="nav_title_settings">Ustawienia</string>
     <string name="nav_title_help">Samouczek</string>
@@ -10,10 +9,16 @@
 
     <string name="a11y_open_help">Otwórz samouczek</string>
     <string name="a11y_open_settings">Otwórz ustawienia</string>
-    <string name="a11y_close_help">Zamknij samouczek</string>
-    <string name="a11y_close_settings">Zamknij ustawienia</string>
-    <string name="a11y_close_language_picker">Zamknij listę głosów</string>
     <string name="a11y_close_display">Zamknij ekran funkcji Wyświetl</string>
+    <string name="a11y_display_screen">Ekran funkcji Wyświetl</string>
+    <!-- Etykiety onClick: TalkBack czyta je jako „Kliknij dwukrotnie, aby <etykieta>". -->
+    <string name="a11y_say_out_loud">wypowiedzieć na głos</string>
+    <string name="a11y_expand">rozwinąć</string>
+    <string name="a11y_collapse">zwinąć</string>
+    <string name="a11y_state_speaking">Trwa odtwarzanie</string>
+    <string name="a11y_state_expanded">Rozwinięte</string>
+    <string name="a11y_state_collapsed">Zwinięte</string>
+    <string name="a11y_speak_volume_off">Głośność multimediów jest wyłączona</string>
 
     <string name="main_placeholder">Co chcesz powiedzieć?</string>
     <string name="main_quick_access">Szybki dostęp</string>
@@ -28,15 +33,15 @@
     <string name="action_remove">Usuń</string>
     <string name="main_edit">Edytuj</string>
 
-    <string name="a11y_phrase">Tekst</string>
-    <string name="a11y_tap_enter_phrase">Naciśnij aby wprowadzić tekst.</string>
-    <string name="a11y_tap_say_loud">Naciśnij aby wypowiedzieć tekst na głos.</string>
 
     <string name="tts_error_network">Ten głos wymaga połączenia z internetem - sprawdź połączenie.</string>
     <string name="tts_error_generic">Nie udało się wypowiedzieć tej frazy. Spróbuj ponownie.</string>
     <string name="tts_error_not_installed">Ten głos nie jest jeszcze pobrany.</string>
     <string name="tts_error_action_download">Pobierz</string>
     <string name="tts_error_unavailable">Syntezator mowy nie jest jeszcze gotowy. Spróbuj ponownie za chwilę.</string>
+    <string name="tts_error_unavailable_offline">Ten głos nie jest dostępny offline.</string>
+    <string name="tts_error_voice_downloading">Trwa pobieranie głosu. Spróbuj ponownie za chwilę.</string>
+    <string name="tts_error_action_change_voice">Zmień głos</string>
 
 
     <string name="action_ok">OK</string>
@@ -68,8 +73,6 @@
     <string name="voice_quality_enhanced">Rozszerzona jakość</string>
     <string name="voice_quality_premium">Premium</string>
     <string name="voice_search_hint">Szukaj</string>
-    <string name="a11y_voice_requires_network">Wymaga internetu</string>
-    <string name="a11y_voice_selected">Wybrano</string>
 
     <string name="voice_label_female_voice">Głos żeński</string>
     <string name="voice_label_male_voice">Głos męski</string>
@@ -79,7 +82,6 @@
     <string name="voice_install_more">Zainstaluj więcej głosów</string>
     <string name="voice_network_required">Wymagana sieć</string>
 
-    <string name="a11y_tap_expand">Naciśnij aby rozwinąć treść.</string>
 
     <string name="help_topic_speak_phrases_title">Jak wypowiedzieć moje frazy na głos?</string>
     <string name="help_topic_speak_phrases_body">Wpisz tekst, który ma zostać wypowiedziany w główne pole tekstowe na widoku MyVoice. Aby wypowiedzieć wpisaną frazę, naciśnij przycisk Powiedz. Jeśli nie usłyszysz wypowiadanego tekstu, spróbuj podgłośnić swoje urządzenie. Pamiętaj, że zawsze możesz sprawdzić poziom głośności na przycisku Powiedz. Ikona głośnika zmienia się w zależności od ustawień głośności.</string>
