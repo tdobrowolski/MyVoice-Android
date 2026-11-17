@@ -7,13 +7,17 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 
 /**
- * Try engine-specific "install TTS data" intent first (Google TTS handles this and jumps
- * straight to the voice download flow), then fall back to the system TTS settings screen,
- * then the generic Settings root. Wrapped so a missing activity can't crash the caller.
+ * Opens the voice download screen of [enginePackage], the engine the app speaks through, falling
+ * back to the system TTS settings, then the Settings root. Wrapped so a missing activity can't
+ * crash the caller.
+ *
+ * The install intent is addressed to that one engine: sent to nobody in particular, every
+ * installed engine answers it, and on Samsung phones (Samsung TTS + Google TTS) the user gets a
+ * chooser that leads to voices of an engine the app isn't using.
  */
-fun openTtsSettings(context: Context) {
-    val candidates = listOf(
-        Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA),
+fun openTtsSettings(context: Context, enginePackage: String?) {
+    val candidates = listOfNotNull(
+        enginePackage?.let { Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).setPackage(it) },
         Intent("com.android.settings.TTS_SETTINGS"),
         Intent(Settings.ACTION_SETTINGS),
     )

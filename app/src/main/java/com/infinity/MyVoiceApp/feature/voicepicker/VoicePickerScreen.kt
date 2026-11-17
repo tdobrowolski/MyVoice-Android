@@ -172,7 +172,7 @@ fun VoicePickerScreen(
                 }
                 item(key = "install_more_voices_footer") {
                     Spacer(Modifier.height(8.dp))
-                    InstallMoreVoicesRow(onClick = { openTtsSettings(context) })
+                    InstallMoreVoicesRow(onClick = { openTtsSettings(context, viewModel.ttsEnginePackage) })
                 }
             }
         }
