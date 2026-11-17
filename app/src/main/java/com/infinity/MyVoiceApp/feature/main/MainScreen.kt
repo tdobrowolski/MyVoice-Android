@@ -104,6 +104,7 @@ import kotlinx.coroutines.launch
 fun MainScreen(
     onOpenHelp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenVoicePicker: () -> Unit,
     onOpenDisplay: (String) -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
 ) {
@@ -115,8 +116,11 @@ fun MainScreen(
     val networkErrorMessage = stringResource(R.string.tts_error_network)
     val notInstalledErrorMessage = stringResource(R.string.tts_error_not_installed)
     val unavailableErrorMessage = stringResource(R.string.tts_error_unavailable)
+    val offlineErrorMessage = stringResource(R.string.tts_error_unavailable_offline)
+    val voiceDownloadingErrorMessage = stringResource(R.string.tts_error_voice_downloading)
     val genericErrorMessage = stringResource(R.string.tts_error_generic)
     val downloadActionLabel = stringResource(R.string.tts_error_action_download)
+    val changeVoiceActionLabel = stringResource(R.string.tts_error_action_change_voice)
     val placeholderColor = remember { Animatable(colors.blueDark) }
     var actionButtonsCenterY by remember { mutableFloatStateOf(0f) }
 
@@ -155,15 +159,26 @@ fun MainScreen(
                         TtsError.NETWORK -> networkErrorMessage
                         TtsError.NOT_INSTALLED -> notInstalledErrorMessage
                         TtsError.ENGINE_UNAVAILABLE -> unavailableErrorMessage
+                        TtsError.UNAVAILABLE_OFFLINE -> offlineErrorMessage
+                        TtsError.VOICE_DOWNLOADING -> voiceDownloadingErrorMessage
                         TtsError.SYNTHESIS, TtsError.OTHER -> genericErrorMessage
+                    }
+                    val actionLabel = when (event.error) {
+                        TtsError.NOT_INSTALLED -> downloadActionLabel
+                        TtsError.UNAVAILABLE_OFFLINE -> changeVoiceActionLabel
+                        else -> null
                     }
                     val result = snackbarHostState.showSnackbar(
                         message = message,
-                        actionLabel = downloadActionLabel.takeIf { event.error == TtsError.NOT_INSTALLED },
+                        actionLabel = actionLabel,
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) {
-                        openTtsSettings(context, viewModel.ttsEnginePackage)
+                        if (event.error == TtsError.UNAVAILABLE_OFFLINE) {
+                            onOpenVoicePicker()
+                        } else {
+                            openTtsSettings(context, viewModel.ttsEnginePackage)
+                        }
                     }
                 }
             }

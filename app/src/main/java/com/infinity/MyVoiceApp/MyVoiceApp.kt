@@ -30,6 +30,7 @@ fun MyVoiceApp() {
             MainScreen(
                 onOpenHelp = { navController.navigate(MyVoiceRoute.Help) },
                 onOpenSettings = { navController.navigate(MyVoiceRoute.Settings) },
+                onOpenVoicePicker = { navController.navigate(MyVoiceRoute.VoicePicker) },
                 onOpenDisplay = { text -> navController.navigate(MyVoiceRoute.Display(text)) },
             )
         }

@@ -19,6 +19,11 @@ private fun colorSchemeOf(colors: MyVoiceColors, dark: Boolean) = if (dark) {
         onSurface = colors.black,
         surfaceVariant = colors.blueLight,
         onSurfaceVariant = colors.blueDark,
+        // Snackbar colors. M3's dark default is a light container, where the orange action only
+        // reaches ~2:1 contrast; a dark one keeps it readable (~5.7:1).
+        inversePrimary = colors.orangeMain,
+        inverseSurface = colors.blueLight,
+        inverseOnSurface = colors.black,
     )
 } else {
     lightColorScheme(
@@ -32,6 +37,7 @@ private fun colorSchemeOf(colors: MyVoiceColors, dark: Boolean) = if (dark) {
         onSurface = colors.black,
         surfaceVariant = colors.blueLight,
         onSurfaceVariant = colors.blueDark,
+        inversePrimary = colors.orangeMain,
     )
 }
 

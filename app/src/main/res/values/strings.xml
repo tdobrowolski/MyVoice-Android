@@ -2,7 +2,6 @@
     <string name="app_name">MyVoice</string>
 
     <string name="action_navigate_back">Navigate back</string>
-    <string name="action_close">Close</string>
 
     <string name="nav_title_settings">Settings</string>
     <string name="nav_title_help">Help</string>
@@ -10,9 +9,6 @@
 
     <string name="a11y_open_help">Open Help</string>
     <string name="a11y_open_settings">Open Settings</string>
-    <string name="a11y_close_help">Close help</string>
-    <string name="a11y_close_settings">Close settings</string>
-    <string name="a11y_close_language_picker">Close language picker</string>
     <string name="a11y_close_display">Close display screen</string>
 
     <string name="main_placeholder">What do you want to say?</string>
@@ -37,6 +33,9 @@
     <string name="tts_error_not_installed">This voice isn\'t downloaded yet.</string>
     <string name="tts_error_action_download">Download</string>
     <string name="tts_error_unavailable">Speech isn\'t ready yet. Try again in a moment.</string>
+    <string name="tts_error_unavailable_offline">This voice isn\'t available offline.</string>
+    <string name="tts_error_voice_downloading">This voice is still downloading. Try again in a moment.</string>
+    <string name="tts_error_action_change_voice">Change voice</string>
 
 
     <string name="action_ok">OK</string>
@@ -68,7 +67,6 @@
     <string name="voice_quality_enhanced">Enhanced quality</string>
     <string name="voice_quality_premium">Premium quality</string>
     <string name="voice_search_hint">Search</string>
-    <string name="a11y_voice_requires_network">Requires internet</string>
     <string name="a11y_voice_selected">Selected</string>
 
     <string name="voice_label_female_voice">Female voice</string>

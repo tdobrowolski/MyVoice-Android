@@ -22,8 +22,11 @@ type-safe (`kotlinx.serialization`) routes. `android.speech.tts.TextToSpeech` di
 third-party TTS wrapper.
 
 Deliberately **not** used: RxJava, XML layouts (except the unavoidable splash theme resource),
-LiveData, any networking library (the app is offline-first; the one exception is
-network-backed TTS voices, which are supported and gated behind the `INTERNET` permission).
+LiveData, any networking library. The app declares **no `INTERNET` permission** (verified on a
+Pixel 4a: network voices speak the same without it): the TTS engine synthesizes them in its own
+process under its own permissions — the app only hands text to the engine over binder.
+`ACCESS_NETWORK_STATE` is declared only so a failed utterance can be explained as "this voice
+isn't available offline".
 
 ## Package layout
 
@@ -176,6 +179,18 @@ position 1).
   picked at connect time without checking it's installed. Compare voice locales by ISO-3 code —
   Samsung reports `rus_RUS`-style locales. `onInit` fires only once per `TextToSpeech` instance,
   so a failed connection is retried by creating a new one (`reconnectIfFailed()`).
+- **Google TTS doesn't wait for a voice download, and its error codes don't say "offline" or
+  "downloading".** Until a voice's data is on the device, Google TTS synthesizes it on its servers
+  — for both the `-local` and the `-network` variant — and a failed server request is reported as
+  `ERROR_SERVICE` (-4), never `ERROR_NETWORK` / `ERROR_NOT_INSTALLED_YET` (verified on an API 36
+  emulator with airplane mode). Voices with no server version (only a `-language` voice, e.g.
+  Sindhi and Dogri on a Pixel 4a) are the exception: the first utterance starts the download and
+  fails within milliseconds with `ERROR_SYNTHESIS` (-3); the download takes a few seconds online,
+  then the voice speaks. So `TextToSpeechEngine.classifyError` explains a failure from the voice
+  that was applied (`Voice.needsNetwork()` / `isNotInstalled()`) plus the device's validated
+  connectivity and the code — `UNAVAILABLE_OFFLINE` when offline, `VOICE_DOWNLOADING` for a
+  not-installed voice failing with `ERROR_SYNTHESIS`. It never blocks speaking up front: the
+  not-installed flag can be stale, since Google finishes downloads in the background.
 - **Long-lived singletons that own a `CoroutineScope` internally** (`SettingsRepository`,
   `TextToSpeechEngine`) — no explicit lifecycle teardown needed, they live for the process
   lifetime as Hilt singletons.
@@ -199,7 +214,7 @@ separate bold/non-bold string pieces.
 - **A full manual TalkBack pass** hasn't been done by a human yet; the accessibility
   work in this codebase was verified via semantics API correctness + `uiautomator dump` spot
   checks, which is a good first pass but not a substitute for actually listening to TalkBack.
-- **Play Store packaging** (screenshots, listing copy, privacy policy, data-safety form covering
-  the network-voice case) is not started. First release is `versionName = "1.0.0"`; target the
-  Play Store's Accessibility (or Communication) category, and consider an internal-testing track
-  before production.
+- **Play Store packaging** (screenshots, listing copy, privacy policy, data-safety form — the app
+  collects and transmits nothing itself) is not started. First release is
+  `versionName = "1.0.0"`; Play has no Accessibility category, so use Communication, and consider
+  an internal-testing track before production.

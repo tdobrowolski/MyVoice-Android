@@ -2,7 +2,6 @@
     <string name="app_name">MyVoice</string>
 
     <string name="action_navigate_back">Wstecz</string>
-    <string name="action_close">Zamknij</string>
 
     <string name="nav_title_settings">Ustawienia</string>
     <string name="nav_title_help">Samouczek</string>
@@ -10,9 +9,6 @@
 
     <string name="a11y_open_help">Otwórz samouczek</string>
     <string name="a11y_open_settings">Otwórz ustawienia</string>
-    <string name="a11y_close_help">Zamknij samouczek</string>
-    <string name="a11y_close_settings">Zamknij ustawienia</string>
-    <string name="a11y_close_language_picker">Zamknij listę głosów</string>
     <string name="a11y_close_display">Zamknij ekran funkcji Wyświetl</string>
 
     <string name="main_placeholder">Co chcesz powiedzieć?</string>
@@ -37,6 +33,9 @@
     <string name="tts_error_not_installed">Ten głos nie jest jeszcze pobrany.</string>
     <string name="tts_error_action_download">Pobierz</string>
     <string name="tts_error_unavailable">Syntezator mowy nie jest jeszcze gotowy. Spróbuj ponownie za chwilę.</string>
+    <string name="tts_error_unavailable_offline">Ten głos nie jest dostępny offline.</string>
+    <string name="tts_error_voice_downloading">Trwa pobieranie głosu. Spróbuj ponownie za chwilę.</string>
+    <string name="tts_error_action_change_voice">Zmień głos</string>
 
 
     <string name="action_ok">OK</string>
@@ -68,7 +67,6 @@
     <string name="voice_quality_enhanced">Rozszerzona jakość</string>
     <string name="voice_quality_premium">Premium</string>
     <string name="voice_search_hint">Szukaj</string>
-    <string name="a11y_voice_requires_network">Wymaga internetu</string>
     <string name="a11y_voice_selected">Wybrano</string>
 
     <string name="voice_label_female_voice">Głos żeński</string>
