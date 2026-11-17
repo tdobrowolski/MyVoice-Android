@@ -10,8 +10,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.infinity.MyVoiceApp.R
 
 /** Shared top bar for pushed screens (Settings, Voice picker, Help): back arrow + title. */
@@ -19,7 +22,13 @@ import com.infinity.MyVoiceApp.R
 @Composable
 fun SecondaryScreenTopBar(title: String, onNavigateBack: () -> Unit) {
     TopAppBar(
-        title = { Text(text = title, style = MaterialTheme.typography.titleSmall) },
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() },
+            )
+        },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent,

@@ -115,6 +115,17 @@ reordering (not `adb shell settings put system_locales`, which didn't take effec
 use `adb shell am start -a android.settings.LOCALE_SETTINGS` and drag the target language to
 position 1).
 
+**Checking semantics without TalkBack** (`uiautomator dump` doesn't show headings, state
+descriptions, pane titles or `selected`): write a throwaway `androidTest` that launches
+`MainActivity` with `createAndroidComposeRule`, navigates, and logs
+`onRoot().printToString(maxDepth = Int.MAX_VALUE)` per screen. Install it with
+`adb install -r -t app-debug-androidTest.apk` and run `adb shell am instrument -w -e class …
+com.infinity.MyVoiceApp.test/androidx.test.runner.AndroidJUnitRunner`. **Don't use
+`connectedDebugAndroidTest`**: it uninstalls the app afterwards and wipes the saved phrases on
+the device. To stress-test large fonts without touching system settings, temporarily wrap
+`setContent` in `CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f))`.
+That scales linearly, so it's harsher than Android 14+'s nonlinear 200%. Revert it afterwards.
+
 ## Code conventions established in this codebase
 
 - **ViewModel → UI**: persistent state as `StateFlow<UiState>` via `combine(...).stateIn(...)`.
@@ -130,7 +141,10 @@ position 1).
   the pattern in Google's Compose swipe-to-dismiss article — prefer it over a custom
   "reveal-and-stay" action panel. Per-row dismiss state is created inside the LazyColumn item, so it's naturally
   keyed by `phrase.id`, which is what stops the "swiped state jumps to the next row after delete"
-  bug an earlier `Column.forEachIndexed` version had.
+  bug an earlier `Column.forEachIndexed` version had. Removal has **no Undo, by product decision**
+  (2026-11-17); don't add one. If that's ever revisited: the dismiss state is `rememberSaveable`
+  and LazyColumn keeps saved item state by key, so a phrase restored under its old id comes back
+  still swiped off-screen. Restore it under a new id with the original `createdAt`.
 - **Compile warning on `rememberSwipeToDismissBoxState.confirmValueChange` is expected.** In
   `material3:1.5.0-alpha26` the callback is soft-deprecated in favor of dynamic anchors, but
   it's still the pattern the framework's own samples and Google's article use. Leave it; revisit
@@ -149,12 +163,31 @@ position 1).
   - If the merged text is exactly what's already visible (e.g. `SettingsRow`, `VoiceRow`): wrap
     with `Modifier.semantics(mergeDescendants = true) {}` as the *outer* modifier, with
     `.clickable(role = Role.Button)` nested inside it.
-  - If you need to add a hint that isn't visible text (e.g. `HelpCard`'s "tap to expand"): use
-    `Modifier.clearAndSetSemantics { contentDescription = "$title. $hint"; role = Role.Button }`
-    instead — apply it to the clickable *header row only*, never to a container that also holds
-    content that should stay independently readable (an early version of `HelpCard` put this on
-    the whole `Card`, which correctly merged the header but also silently hid the expanded body
-    text from TalkBack).
+  - If the announcement must differ from the visible text (e.g. `QuickPhraseRow`, `VoiceRow`):
+    `Modifier.clearAndSetSemantics { contentDescription = …; role = Role.Button }`. Apply it to
+    the clickable row only, never to a container that also holds content that should stay
+    independently readable. An early `HelpCard` put it on the whole `Card` and silently hid the
+    expanded body text from TalkBack.
+  - **Don't put "Tap to …" hints in `contentDescription`.** TalkBack users double-tap and Switch
+    Access users select, so "tap" is wrong for both. Pass `onClickLabel` (`clickable(onClickLabel
+    = …)`) instead: TalkBack reads it as "Double-tap to <label>", so labels are lowercase verb
+    phrases ("say it out loud"; Polish infinitives, "wypowiedzieć na głos"). State goes in
+    `stateDescription` (`HelpCard`'s Expanded/Collapsed, a phrase row's "Speaking"), and
+    selection in `selected` (`VoiceRow`), which TalkBack announces in its own language.
+  - **Never set `contentDescription` or `stateDescription` on a text field.** Compose's
+    accessibility delegate overwrites a text field's `stateDescription`. A `contentDescription`
+    replaces the placeholder that TalkBack otherwise reads as the hint, and switches off reading
+    the typed text by line or page. The placeholder (merged into the field) is the label.
+  - **`heading()` goes on the `Text`, not a wrapping `Box`.** TalkBack focuses the text node and
+    never lands on a non-focusable parent, so a heading flag set there is never announced.
+    Headings: top-bar titles, "Quick access", Settings section titles, voice-picker language
+    groups.
+  - Every screen root sets `semantics { paneTitle = … }`, so TalkBack announces the screen on
+    navigation; Compose Navigation doesn't do this by itself.
+  - Sliders (`SliderRow`) carry a `label` and announce their value as a percentage of the default
+    ("100%" = normal). Material's own announcement is the raw "1.0", or 50% of the range.
+  - Text containers use `heightIn(min = …)`, never a fixed `height`, or text clips at large font
+    sizes. Touch targets are ≥ 48dp.
 - **Set a lazy list's position with `requestScrollToItem` from a `SideEffect`, not
   `scrollToItem` from a `LaunchedEffect`.** A `SideEffect` runs after composition but before
   that frame's layout, so the list's first measure already lands on the target; a launched
@@ -211,9 +244,23 @@ separate bold/non-bold string pieces.
 - **No automated tests yet.** Room DAO and `SettingsRepository` are straightforward to unit-test
   (in-memory Room DB, temp-file DataStore) but this hasn't been done — everything so far was
   verified manually on-device per milestone.
-- **A full manual TalkBack pass** hasn't been done by a human yet; the accessibility
-  work in this codebase was verified via semantics API correctness + `uiautomator dump` spot
-  checks, which is a good first pass but not a substitute for actually listening to TalkBack.
+- **A full manual TalkBack pass** hasn't been done by a human yet. The accessibility work was
+  verified from the merged semantics tree of every screen (see "Checking semantics without
+  TalkBack"), `uiautomator dump`, and a 2× font-scale layout check on a Pixel 4a (2026-11-17).
+  That's a strong first pass, but no substitute for listening to TalkBack and trying Switch
+  Access.
+- **Light-mode contrast fails WCAG AA, kept on purpose for now (2026-11-17 decision).** Secondary
+  text `blueDark` #889DAC is 2.5–2.8:1 (needs 4.5:1). Orange `orangeMain` #FF792E icons and text
+  are 2.0–2.6:1 (icons need 3:1, small text 4.5:1). That includes the Speak badge icon, which
+  shows the volume level. Dark mode passes. If revisited, these keep the hues: #5B7282 (5.0:1),
+  #E05100 for icons (≥3:1, including on `orangeLight`), and #CF4A00 for small orange text (4.5:1).
+- **Accessibility follow-ups that were offered but not built:**
+  - A long-press Edit/Remove menu on phrases. Today, users without TalkBack or Switch Access can
+    edit or remove only by swiping (WCAG 2.5.1).
+  - Letting the Display screen follow device rotation instead of forcing landscape on phones.
+    Forced landscape shows the text sideways on a wheelchair-mounted phone (WCAG 1.3.4).
+  - A text or announced message for "type a phrase first" and "saved". Today these are only a
+    placeholder flash and a haptic, so TalkBack users hear nothing (WCAG 4.1.3).
 - **Play Store packaging** (screenshots, listing copy, privacy policy, data-safety form — the app
   collects and transmits nothing itself) is not started. First release is
   `versionName = "1.0.0"`; Play has no Accessibility category, so use Communication, and consider

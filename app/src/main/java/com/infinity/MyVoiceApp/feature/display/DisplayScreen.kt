@@ -24,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ fun DisplayScreen(text: String, onClose: () -> Unit) {
     val colors = LocalMyVoiceColors.current
     val context = LocalContext.current
     val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= TABLET_SMALLEST_WIDTH_DP
+    val screenTitle = stringResource(R.string.a11y_display_screen)
 
     DisposableEffect(isTablet) {
         val activity = context.findActivity()
@@ -52,6 +55,7 @@ fun DisplayScreen(text: String, onClose: () -> Unit) {
     }
 
     Scaffold(
+        modifier = Modifier.semantics { paneTitle = screenTitle },
         containerColor = colors.background,
         topBar = {
             TopAppBar(

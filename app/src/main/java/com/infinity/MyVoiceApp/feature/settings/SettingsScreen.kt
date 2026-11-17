@@ -35,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -64,11 +66,15 @@ fun SettingsScreen(
     val context = LocalContext.current
     var showCantOpenStoreDialog by remember { mutableStateOf(false) }
     var showNoMailDialog by remember { mutableStateOf(false) }
+    val screenTitle = stringResource(R.string.nav_title_settings)
+    val rateLabel = stringResource(R.string.settings_section_rate)
+    val pitchLabel = stringResource(R.string.settings_section_pitch)
 
     Scaffold(
+        modifier = Modifier.semantics { paneTitle = screenTitle },
         topBar = {
             SecondaryScreenTopBar(
-                title = stringResource(R.string.nav_title_settings),
+                title = screenTitle,
                 onNavigateBack = onNavigateBack,
             )
         },
@@ -98,11 +104,12 @@ fun SettingsScreen(
             }
 
             SettingsSection(
-                title = stringResource(R.string.settings_section_rate),
+                title = rateLabel,
                 footer = stringResource(R.string.settings_footer_rate),
             ) {
                 SliderRow(
                     value = state.rate,
+                    label = rateLabel,
                     onValueSettled = viewModel::onRateChanged,
                     valueRange = RATE_MIN..RATE_MAX,
                     defaultValue = RATE_DEFAULT,
@@ -113,11 +120,12 @@ fun SettingsScreen(
             }
 
             SettingsSection(
-                title = stringResource(R.string.settings_section_pitch),
+                title = pitchLabel,
                 footer = stringResource(R.string.settings_footer_pitch),
             ) {
                 SliderRow(
                     value = state.pitch,
+                    label = pitchLabel,
                     onValueSettled = viewModel::onPitchChanged,
                     valueRange = PITCH_MIN..PITCH_MAX,
                     defaultValue = PITCH_DEFAULT,
@@ -181,7 +189,9 @@ private fun SettingsSection(
             text = title,
             style = MyVoiceType.footnote,
             color = colors.blueDark,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .semantics { heading() },
         )
         Column(
             modifier = Modifier

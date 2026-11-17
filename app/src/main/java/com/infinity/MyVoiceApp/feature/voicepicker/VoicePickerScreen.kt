@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,9 +50,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -73,7 +77,8 @@ import com.infinity.MyVoiceApp.domain.model.VoiceQuality
 // the scroll compensation that offsets the selected row out from under the sticky header on
 // initial scroll-to-selected. Sticky headers pin at the viewport top (y=0), while items rest at
 // y=contentPadding.top after requestScrollToItem — the delta between those is the scroll
-// compensation.
+// compensation. GroupHeaderHeight is a minimum: with a large system font the header grows to fit
+// its text, and the compensation follows (see stickyHeaderOffsetPx).
 private val GroupHeaderHeight: Dp = 32.dp
 private val ListVerticalPadding: Dp = 8.dp
 private val RowSpacing: Dp = 2.dp
@@ -89,16 +94,21 @@ fun VoicePickerScreen(
     val colors = LocalMyVoiceColors.current
     val listState = rememberLazyListState()
     val context = LocalContext.current
-    val stickyHeaderOffsetPx = with(LocalDensity.current) {
-        (GroupHeaderHeight - ListVerticalPadding).roundToPx()
+    val screenTitle = stringResource(R.string.nav_title_select_voice)
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val stickyHeaderOffsetPx = remember(density, textMeasurer) {
+        val lineHeightPx = textMeasurer.measure("Ag", MyVoiceType.footnote).size.height
+        with(density) { maxOf(GroupHeaderHeight.roundToPx(), lineHeightPx) - ListVerticalPadding.roundToPx() }
     }
 
     ListPositionEffect(listState, state, stickyHeaderOffsetPx)
 
     Scaffold(
+        modifier = Modifier.semantics { paneTitle = screenTitle },
         topBar = {
             SecondaryScreenTopBar(
-                title = stringResource(R.string.nav_title_select_voice),
+                title = screenTitle,
                 onNavigateBack = onNavigateBack,
             )
         },
@@ -116,7 +126,6 @@ fun VoicePickerScreen(
                 unfocusedContainerColor = colors.white,
                 cursorColor = colors.orangeMain,
             )
-            val searchLabel = stringResource(R.string.voice_search_hint)
             BasicTextField(
                 value = query,
                 onValueChange = viewModel::onQueryChanged,
@@ -127,8 +136,7 @@ fun VoicePickerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 16.dp, 0.dp, end = 16.dp, bottom = 8.dp)
-                    .height(54.dp)
-                    .semantics { contentDescription = searchLabel },
+                    .heightIn(min = 54.dp),
             ) { innerTextField ->
                 TextFieldDefaults.DecorationBox(
                     value = query,
@@ -230,11 +238,17 @@ private fun VoiceGroupHeader(text: String) {
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.background)
-            .height(GroupHeaderHeight)
-            .semantics { heading() },
+            .heightIn(min = GroupHeaderHeight),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(text = text, style = MyVoiceType.footnote, color = colors.blueDark)
+        // On the Text, not the Box: TalkBack focuses the text node and would never land on a heading
+        // flag set on its non-focusable parent.
+        Text(
+            text = text,
+            style = MyVoiceType.footnote,
+            color = colors.blueDark,
+            modifier = Modifier.semantics { heading() },
+        )
     }
 }
 
@@ -251,7 +265,6 @@ private fun VoiceRow(
     val primary = voiceLabel(voice)
     val qualityText = stringResource(qualityLabelRes(voice.quality))
     val networkRequiredLabel = stringResource(R.string.voice_network_required)
-    val selectedLabel = stringResource(R.string.a11y_voice_selected)
     val a11yLabel = buildString {
         append(primary)
         append(", ")
@@ -259,10 +272,6 @@ private fun VoiceRow(
         if (voice.requiresNetwork) {
             append(", ")
             append(networkRequiredLabel)
-        }
-        if (isSelected) {
-            append(", ")
-            append(selectedLabel)
         }
     }
 
@@ -274,6 +283,8 @@ private fun VoiceRow(
             .clickable(onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = a11yLabel
+                // TalkBack's own localized "Selected" / "Not selected".
+                selected = isSelected
                 role = Role.Button
             }
             .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -304,7 +315,7 @@ private fun VoiceRow(
         if (isSelected) {
             Icon(
                 imageVector = Icons.Rounded.Check,
-                contentDescription = stringResource(R.string.a11y_voice_selected),
+                contentDescription = null,
                 tint = colors.orangeMain,
             )
         } else {
@@ -323,6 +334,7 @@ private fun InstallMoreVoicesRow(onClick: () -> Unit) {
             .background(colors.white)
             .semantics(mergeDescendants = true) {}
             .clickable(onClick = onClick, role = Role.Button)
+            .heightIn(min = 48.dp)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

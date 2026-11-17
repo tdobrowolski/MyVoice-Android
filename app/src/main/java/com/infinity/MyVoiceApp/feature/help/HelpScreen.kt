@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,9 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.unit.dp
@@ -59,11 +58,13 @@ fun HelpScreen(onNavigateBack: () -> Unit) {
     var expandedTopic by remember { mutableStateOf<HelpTopic?>(null) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val screenTitle = stringResource(R.string.nav_title_help)
 
     Scaffold(
+        modifier = Modifier.semantics { paneTitle = screenTitle },
         topBar = {
             SecondaryScreenTopBar(
-                title = stringResource(R.string.nav_title_help),
+                title = screenTitle,
                 onNavigateBack = onNavigateBack,
             )
         },
@@ -105,26 +106,23 @@ private fun HelpCard(
 ) {
     val colors = LocalMyVoiceColors.current
     val chevronRotation by animateFloatAsState(targetValue = if (expanded) 90f else 0f, label = "chevronRotation")
-    val expandLabel = stringResource(R.string.a11y_tap_expand)
+    val clickLabel = stringResource(if (expanded) R.string.a11y_collapse else R.string.a11y_expand)
+    val expansionState = stringResource(if (expanded) R.string.a11y_state_expanded else R.string.a11y_state_collapsed)
 
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = CardCornerShape,
         colors = CardDefaults.cardColors(containerColor = colors.white),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column {
+            // The padding sits inside the clickable so the whole header is the touch target and the
+            // ripple / keyboard-focus highlight covers it (the Card clips it to the top corners).
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onToggle,
-                    )
-                    .clearAndSetSemantics {
-                        contentDescription = "$title. $expandLabel"
-                        role = Role.Button
-                    },
+                    .semantics(mergeDescendants = true) { stateDescription = expansionState }
+                    .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onToggle)
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -150,7 +148,7 @@ private fun HelpCard(
                 }
             }
             AnimatedVisibility(visible = expanded) {
-                Column(modifier = Modifier.padding(top = 12.dp)) {
+                Column(modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                     body()
                 }
             }
