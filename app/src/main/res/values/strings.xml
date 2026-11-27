@@ -23,7 +23,7 @@
     <string name="main_placeholder">What do you want to say?</string>
     <string name="main_quick_access">Quick access</string>
     <string name="main_no_phrases_title">You have no phrases yet!</string>
-    <string name="main_no_phrases_subtitle">To add your first phrase tap on\n„Save\" button.</string>
+    <string name="main_no_phrases_subtitle">To add your first phrase tap on\n“Save” button.</string>
     <string name="main_tip_select_text">Tip: Select text to say it loud.</string>
 
     <string name="action_speak">Speak</string>

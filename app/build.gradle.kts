@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// Upload-key settings live in an untracked keystore.properties (see keystore.properties.example).
+// Read through `providers` so the configuration cache notices when the file appears or changes.
+val keystoreProps = Properties().apply {
+    val text = providers.fileContents(rootProject.layout.projectDirectory.file("keystore.properties")).asText
+    if (text.isPresent) load(text.get().reader())
 }
 
 android {
@@ -24,10 +33,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        // Only defined when keystore.properties exists, so a fresh clone still builds (unsigned).
+        if (!keystoreProps.isEmpty) {
+            create("release") {
+                storeFile = file(
+                    keystoreProps.getProperty("storeFile").replaceFirst("^~".toRegex(), System.getProperty("user.home")),
+                )
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("release")
+            // R8: shrinks the release APK from ~15 MB to ~2 MB and lets Play de-obfuscate crashes.
             optimization {
-                enable = false
+                enable = true
             }
         }
     }

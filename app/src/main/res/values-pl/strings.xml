@@ -23,7 +23,7 @@
     <string name="main_placeholder">Co chcesz powiedzieć?</string>
     <string name="main_quick_access">Szybki dostęp</string>
     <string name="main_no_phrases_title">Nie masz zapisanych fraz!</string>
-    <string name="main_no_phrases_subtitle">Dodaj swoją pierwszą frazę \nprzyciskiem „Zapisz\"</string>
+    <string name="main_no_phrases_subtitle">Dodaj swoją pierwszą frazę \nprzyciskiem „Zapisz”</string>
     <string name="main_tip_select_text">Porada: Wybierz frazę, aby ją wypowiedzieć.</string>
 
     <string name="action_speak">Powiedz</string>
@@ -96,5 +96,5 @@
     <string name="help_topic_download_voice_body">Otwórz systemową aplikację &lt;b&gt;Ustawienia&lt;/b&gt; i wyszukaj opcję &lt;b&gt;Zamiana tekstu na mowę&lt;/b&gt;. Otwórz ustawienia preferowanego mechanizmu i wybierz &lt;b&gt;Zainstaluj dane głosowe&lt;/b&gt;, a następnie wybierz interesujący cię język. Wróć do aplikacji MyVoice - nowy głos pojawi się na ekranie wyboru głosu.</string>
 
     <string name="help_topic_quick_access_title">Czym jest Szybki dostęp?</string>
-    <string name="help_topic_quick_access_body">Lista Szybkiego dostępu pozwala na błyskawiczne wybranie zapisanego tekstu, dzięki czemu nie musisz wpisywać często używanych zwrotów za każdym razem, gdy chcesz je wypowiedzieć. Wpisz frazę w pole tekstowe i naciśnij „Zapisz\". Tekst pojawi się w sekcji Szybkiego dostępu. Aby wypowiedzieć zapisany tekst na głos, po prostu go dotknij. Aby go usunąć, przesuń tekst w lewą stronę.</string>
+    <string name="help_topic_quick_access_body">Lista Szybkiego dostępu pozwala na błyskawiczne wybranie zapisanego tekstu, dzięki czemu nie musisz wpisywać często używanych zwrotów za każdym razem, gdy chcesz je wypowiedzieć. Wpisz frazę w pole tekstowe i naciśnij „Zapisz”. Tekst pojawi się w sekcji Szybkiego dostępu. Aby wypowiedzieć zapisany tekst na głos, po prostu go dotknij. Aby go usunąć, przesuń tekst w lewą stronę.</string>
 </resources>

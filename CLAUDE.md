@@ -26,6 +26,12 @@ Needs **JDK 17**; the wrapper doesn't auto-detect it:
 JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:assembleDebug
 ```
 
+**Release:** `:app:bundleRelease` builds the Play bundle with R8 on (`optimization { enable = true }`;
+keep it on, it takes the APK from ~15 MB to ~2 MB). It is signed with the upload key only when an
+untracked `keystore.properties` exists (template: `keystore.properties.example`); without it the
+bundle is unsigned. Never commit a keystore or its passwords. To smoke-test the R8 build locally,
+zipalign and sign `assembleRelease`'s unsigned APK with the debug key.
+
 ## Layout
 
 Package `com.infinity.MyVoiceApp`:
