@@ -54,6 +54,7 @@
     <string name="settings_row_speech_voice">Speech voice</string>
     <string name="settings_row_rate_this_app">Rate this app</string>
     <string name="settings_row_send_feedback">Send feedback</string>
+    <string name="settings_row_privacy_policy">Privacy policy</string>
 
     <string name="settings_footer_speech">Language and voice, which is used for speaking phrases. This will not affect your system language.</string>
     <string name="settings_footer_rate">Set how fast your phrases should be spoken.</string>
@@ -68,6 +69,10 @@
     <string name="feedback_no_mail_title">No mail account</string>
     <string name="feedback_no_mail_body">It looks like there\'s no mail account, that the system can use to send feedback.</string>
     <string name="feedback_subject">MyVoice App (%1$s) [%2$s, Android %3$s] - Feedback</string>
+
+    <string name="privacy_policy_url">https://tdobrowolski.github.io/privacy/myvoice/</string>
+    <string name="privacy_no_browser_title">Can\'t open the browser</string>
+    <string name="privacy_no_browser_body">There\'s no app on this device that can open web pages.</string>
 
     <string name="voice_quality_default">Default quality</string>
     <string name="voice_quality_enhanced">Enhanced quality</string>

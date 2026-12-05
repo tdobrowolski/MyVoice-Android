@@ -24,10 +24,10 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.infinity.MyVoiceApp"
+        applicationId = "com.infinity.MyVoice"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -36,21 +36,29 @@ android {
     signingConfigs {
         // Only defined when keystore.properties exists, so a fresh clone still builds (unsigned).
         if (!keystoreProps.isEmpty) {
+            fun prop(key: String): String =
+                requireNotNull(keystoreProps.getProperty(key)) { "keystore.properties has no $key" }
             create("release") {
-                storeFile = file(
-                    keystoreProps.getProperty("storeFile").replaceFirst("^~".toRegex(), System.getProperty("user.home")),
+                val path = prop("storeFile")
+                storeFile = rootProject.file(
+                    if (path.startsWith("~/")) System.getProperty("user.home") + path.substring(1) else path,
                 )
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
+                storePassword = prop("storePassword")
+                keyAlias = prop("keyAlias")
+                keyPassword = prop("keyPassword")
             }
         }
     }
 
     buildTypes {
+        // Lets a debug build sit next to the Play install instead of replacing it (and its phrases).
+        debug {
+            applicationIdSuffix = ".debug"
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
-            // R8: shrinks the release APK from ~15 MB to ~2 MB and lets Play de-obfuscate crashes.
+            // R8 shrinks the APK from ~15 MB to ~2 MB; the bundle carries its mapping file, so Play
+            // can still de-obfuscate crash reports.
             optimization {
                 enable = true
             }

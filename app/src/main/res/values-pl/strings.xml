@@ -54,6 +54,7 @@
     <string name="settings_row_speech_voice">Głos</string>
     <string name="settings_row_rate_this_app">Oceń aplikację</string>
     <string name="settings_row_send_feedback">Wyślij feedback</string>
+    <string name="settings_row_privacy_policy">Polityka prywatności</string>
 
     <string name="settings_footer_speech">Język i głos, używany do wymawiania tekstu. Twój wybór nie wpłynie na ustawienia języka systemu.</string>
     <string name="settings_footer_rate">Ustaw jak szybko tekst powinien być wypowiadany.</string>
@@ -68,6 +69,10 @@
     <string name="feedback_no_mail_title">Brak konta mailowego</string>
     <string name="feedback_no_mail_body">Wygląda na to, że system nie może znaleźć odpowiedniego konta mailowego, który posłużyłby do wysłania feedbacku.</string>
     <string name="feedback_subject">MyVoice App (%1$s) [%2$s, Android %3$s] - Feedback</string>
+
+    <string name="privacy_policy_url">https://tdobrowolski.github.io/privacy/myvoice/#pl</string>
+    <string name="privacy_no_browser_title">Nie można otworzyć przeglądarki</string>
+    <string name="privacy_no_browser_body">Na tym urządzeniu nie ma aplikacji, która może otworzyć stronę internetową.</string>
 
     <string name="voice_quality_default">Domyślna jakość</string>
     <string name="voice_quality_enhanced">Rozszerzona jakość</string>

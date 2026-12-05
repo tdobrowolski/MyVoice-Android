@@ -24,10 +24,11 @@ Navigation. Speech uses `android.speech.tts.TextToSpeech` directly.
 
 ## Build
 
-Requires JDK 17 and Android 8.0 (API 26) or newer.
+Requires JDK 17. The app runs on Android 8.0 (API 26) and newer.
 
 ```bash
-JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:installDebug
+./gradlew :app:installDebug
 ```
 
-The `JAVA_HOME` part is for macOS; elsewhere, point it at any JDK 17.
+If your default JDK isn't 17, point `JAVA_HOME` at one first. On macOS:
+`export JAVA_HOME=$(/usr/libexec/java_home -v 17)`

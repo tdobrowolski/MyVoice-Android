@@ -29,12 +29,15 @@ JAVA_HOME=$(/usr/libexec/java_home -v 17) ./gradlew :app:assembleDebug
 **Release:** `:app:bundleRelease` builds the Play bundle with R8 on (`optimization { enable = true }`;
 keep it on, it takes the APK from ~15 MB to ~2 MB). It is signed with the upload key only when an
 untracked `keystore.properties` exists (template: `keystore.properties.example`); without it the
-bundle is unsigned. Never commit a keystore or its passwords. To smoke-test the R8 build locally,
-zipalign and sign `assembleRelease`'s unsigned APK with the debug key.
+bundle is unsigned. Never commit a keystore or its passwords. To try the R8 build on a device, run
+`:app:installRelease` (signed only with `keystore.properties`; see `docs/manual-verification.md`).
 
 ## Layout
 
-Package `com.infinity.MyVoiceApp`:
+Package `com.infinity.MyVoiceApp` (the `namespace`). The `applicationId` is `com.infinity.MyVoice`, the ID the
+Play Console app is bound to; it can never change once published. Debug builds add `.debug`
+(`com.infinity.MyVoice.debug`), so they install next to the Play version; use the matching ID for
+`adb` and `am` commands.
 
 - `core/` — `di` (Hilt modules), `navigation` (typed `MyVoiceRoute`), `theme` (brand palette,
   Poppins), `ui` (shared composables)

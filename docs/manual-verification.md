@@ -28,7 +28,7 @@ per screen. Install it with `adb install -r -t app-debug-androidTest.apk` and ru
 
 ```bash
 adb shell am instrument -w -e class <TestClass> \
-  com.infinity.MyVoiceApp.test/androidx.test.runner.AndroidJUnitRunner
+  com.infinity.MyVoice.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 **Don't use `connectedDebugAndroidTest`**: it uninstalls the app afterwards and wipes the saved
@@ -46,8 +46,10 @@ Never judge it on a debug build. On a Pixel 4a the Main list stutters in a debug
 janky frames, UI-thread stalls) but drops zero frames in a non-debuggable release build with the
 same swipes.
 
-1. Temporarily give `release` `signingConfig = signingConfigs.getByName("debug")` (don't commit).
-2. Install it, then `adb shell cmd package compile -m speed-profile -f com.infinity.MyVoiceApp`.
+1. `./gradlew :app:installRelease`. It's signed with the upload key when `keystore.properties`
+   exists; without it, temporarily give `release` `signingConfig = signingConfigs.getByName("debug")`
+   (don't commit). A device with the Play version installed needs that uninstalled first.
+2. `adb shell cmd package compile -m speed-profile -f com.infinity.MyVoice`.
 3. `dumpsys gfxinfo <pkg> reset` → `input swipe` → `dumpsys gfxinfo <pkg>`.
 
 Keep the swipes inside the list: swipes that hit its ends measure the Android 12+ stretch

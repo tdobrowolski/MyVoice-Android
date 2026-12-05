@@ -27,7 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,8 +64,10 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var showCantOpenStoreDialog by remember { mutableStateOf(false) }
-    var showNoMailDialog by remember { mutableStateOf(false) }
+    var showCantOpenStoreDialog by rememberSaveable { mutableStateOf(false) }
+    var showNoMailDialog by rememberSaveable { mutableStateOf(false) }
+    var showNoBrowserDialog by rememberSaveable { mutableStateOf(false) }
+    val privacyPolicyUrl = stringResource(R.string.privacy_policy_url)
     val screenTitle = stringResource(R.string.nav_title_settings)
     val rateLabel = stringResource(R.string.settings_section_rate)
     val pitchLabel = stringResource(R.string.settings_section_pitch)
@@ -141,19 +143,30 @@ fun SettingsScreen(
             ) {
                 SettingsRow(
                     title = stringResource(R.string.settings_row_rate_this_app),
-                    shape = sectionShape(0, 2),
+                    shape = sectionShape(0, 3),
                     onClick = {
                         openPlayStore(context = context, onFailure = { showCantOpenStoreDialog = true })
                     },
                 )
                 SettingsRow(
                     title = stringResource(R.string.settings_row_send_feedback),
-                    shape = sectionShape(1, 2),
+                    shape = sectionShape(1, 3),
                     onClick = {
                         sendFeedback(
                             context = context,
                             versionName = state.versionName,
                             onFailure = { showNoMailDialog = true },
+                        )
+                    },
+                )
+                SettingsRow(
+                    title = stringResource(R.string.settings_row_privacy_policy),
+                    shape = sectionShape(2, 3),
+                    onClick = {
+                        openWebPage(
+                            context = context,
+                            url = privacyPolicyUrl,
+                            onFailure = { showNoBrowserDialog = true },
                         )
                     },
                 )
@@ -173,6 +186,13 @@ fun SettingsScreen(
             title = stringResource(R.string.feedback_no_mail_title),
             body = stringResource(R.string.feedback_no_mail_body),
             onDismiss = { showNoMailDialog = false },
+        )
+    }
+    if (showNoBrowserDialog) {
+        InfoDialog(
+            title = stringResource(R.string.privacy_no_browser_title),
+            body = stringResource(R.string.privacy_no_browser_body),
+            onDismiss = { showNoBrowserDialog = false },
         )
     }
 }
@@ -253,9 +273,21 @@ private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
 }
 
 private fun openPlayStore(context: Context, onFailure: () -> Unit) {
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}"))
+    // Debug builds carry a ".debug" suffix; the listing only exists for the published ID.
+    val playId = context.packageName.removeSuffix(".debug")
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$playId"))
     try {
         context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        onFailure()
+    }
+}
+
+private fun openWebPage(context: Context, url: String, onFailure: () -> Unit) {
+    try {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE),
+        )
     } catch (_: ActivityNotFoundException) {
         onFailure()
     }
